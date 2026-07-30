@@ -4,7 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { Plus, ClipboardList, TrendingUp, Users, Send } from "lucide-react";
 import { ProjectCard, StaggerReveal, RevealItem } from "@/components/shared/ui";
-import { PROJECTS, CURRENT_USER, MOCK_APPLICATIONS, MOCK_RECEIVED, type ProjectStatus } from "@/lib/data";
+import { useProjects } from "@/hooks/use-projects";
+import { useDashboardStats } from "@/hooks/use-dashboard";
+import { useAuth } from "@/providers/auth-provider";
+import type { ProjectStatus } from "@/lib/models";
 
 const FEED_TABS = ["My University", "All Universities"] as const;
 const STATUS_FILTERS: { value: ProjectStatus | "all"; label: string }[] = [
@@ -15,17 +18,19 @@ const STATUS_FILTERS: { value: ProjectStatus | "all"; label: string }[] = [
 ];
 
 export default function Dashboard() {
+  const { profile } = useAuth();
+  const { data: stats } = useDashboardStats();
+  const { data: allProjects } = useProjects();
   const [feedTab, setFeedTab] = useState<"My University" | "All Universities">("My University");
   const [statusFilter, setStatusFilter] = useState<ProjectStatus | "all">("all");
 
-  const myActiveProjects = PROJECTS.filter((p) => p.owner === CURRENT_USER.username && p.status !== "completed");
-  const pendingReceived = MOCK_RECEIVED.filter((a) => a.status === "pending").length;
+  const pendingReceived = stats?.pendingReceived ?? 0;
 
-  const feedProjects = PROJECTS.filter((p) => {
-    const matchUni = feedTab === "All Universities" || p.university === CURRENT_USER.university;
+  const feedProjects = allProjects?.filter((p) => {
+    const matchUni = feedTab === "All Universities" || p.university === profile?.university;
     const matchStatus = statusFilter === "all" || p.status === statusFilter;
     return matchUni && matchStatus;
-  });
+  }) ?? [];
 
   return (
     <main className="min-h-screen px-6 py-12" style={{ background: "var(--paper)" }}>
@@ -36,15 +41,15 @@ export default function Dashboard() {
             Dashboard
           </p>
           <h1 className="text-3xl sm:text-4xl font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-            Hey, {CURRENT_USER.name.split(" ")[0]}.
+            Hey, {profile?.name.split(" ")[0] ?? "there"}.
           </h1>
         </div>
 
         <div className="grid grid-cols-3 gap-4 mb-10">
           {[
-            { label: "Active projects", value: myActiveProjects.length, icon: TrendingUp, color: "var(--growth)" },
-            { label: "Applications sent", value: MOCK_APPLICATIONS.length, icon: Send, color: "var(--signal)" },
-            { label: "Applications received", value: MOCK_RECEIVED.length, icon: Users, color: "var(--alert)" },
+            { label: "Active projects", value: stats?.activeProjects ?? 0, icon: TrendingUp, color: "var(--growth)" },
+            { label: "Applications sent", value: stats?.applicationsSent ?? 0, icon: Send, color: "var(--signal)" },
+            { label: "Applications received", value: stats?.applicationsReceived ?? 0, icon: Users, color: "var(--alert)" },
           ].map(({ label, value, icon: Icon, color }) => (
             <div
               key={label}

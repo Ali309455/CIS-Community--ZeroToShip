@@ -12,7 +12,7 @@
 // dbservice.getUserProfile(account.$id) — no separate "userId" column
 // needed on the users table itself.
 
-import { Account, Client, ID } from "appwrite";
+import { Account, Client, ID, OAuthProvider } from "appwrite";
 import type { Models } from "appwrite";
 import config from "../config/config";
 import dbservice from "./dbservice";
@@ -79,6 +79,16 @@ export class AuthService {
       return await this.account.get();
     } catch (error) {
       console.log("Get Current User Error: ", error);
+      return false;
+    }
+  }
+
+  async createJWT(): Promise<string | false> {
+    try {
+      const { jwt } = await this.account.createJWT();
+      return jwt;
+    } catch (error) {
+      console.log("Create JWT Error: ", error);
       return false;
     }
   }
@@ -168,6 +178,35 @@ export class AuthService {
       console.log("Confirm Verification Error: ", error);
       return false;
     }
+  }
+
+  // =====================================================================
+  // OAuth (GitHub)
+  // =====================================================================
+
+  /**
+   * Initiates GitHub OAuth2 login. This redirects the browser away from
+   * your app to GitHub, then back to the redirectUrl with an active
+   * session. Because this is a full-page redirect, it does not return a
+   * value — the callback route handles session detection + profile init.
+   */
+  loginWithGitHub(redirectUrl: string = window.location.origin + "/api/auth/callback"): void {
+    this.account.createOAuth2Session(
+      OAuthProvider.Github,
+      redirectUrl,
+      window.location.origin + "/sign-in",
+    );
+  }
+
+  /**
+   * Initiates Google OAuth2 login.
+   */
+  loginWithGoogle(redirectUrl: string = window.location.origin + "/api/auth/callback"): void {
+    this.account.createOAuth2Session(
+      OAuthProvider.Google,
+      redirectUrl,
+      window.location.origin + "/sign-in",
+    );
   }
 }
 

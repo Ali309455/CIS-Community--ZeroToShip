@@ -4,7 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2, CheckCircle } from "lucide-react";
 import { PageHeader, PrimaryButton, FormField, inputCls, inputStyle } from "@/components/shared/ui";
-import { SKILLS_LIST, type ProjectStatus, type ProjectScale } from "@/lib/data";
+import { useCreateProject } from "@/hooks/use-projects";
+import { useSkills } from "@/hooks/use-skills";
+import type { ProjectStatus, ProjectScale } from "@/lib/models";
 
 interface SkillNeedRow {
   id: string;
@@ -26,6 +28,8 @@ const SCALE_OPTIONS: { value: ProjectScale; label: string; desc: string }[] = [
 ];
 
 export default function NewProject() {
+  const { data: allSkills } = useSkills();
+  const createProject = useCreateProject();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<ProjectStatus>("recruiting");
@@ -50,10 +54,33 @@ export default function NewProject() {
     setNeeds((prev) => prev.map((n) => (n.id === id ? { ...n, [field]: value } : n)));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !description.trim()) return;
-    setSubmitted(true);
+
+    const skillMap = new Map(allSkills?.map((s) => [s.name, s.id]) ?? []);
+
+    const needsPayload = needs
+      .filter((n) => n.skill && n.roleTitle)
+      .map((n) => ({
+        skillId: skillMap.get(n.skill) ?? n.skill,
+        roleTitle: n.roleTitle,
+        spotsOpen: n.spotsOpen,
+      }));
+
+    createProject.mutate(
+      {
+        title: title.trim(),
+        description: description.trim(),
+        status,
+        scale,
+        needs: needsPayload,
+      },
+      {
+        onSuccess: () => setSubmitted(true),
+        onError: () => alert("Failed to create project. Please try again."),
+      },
+    );
   };
 
   if (submitted) {
@@ -234,8 +261,8 @@ export default function NewProject() {
                           style={{ ...inputStyle, appearance: "none" }}
                         >
                           <option value="">Select skill&#8230;</option>
-                          {SKILLS_LIST.map((s) => (
-                            <option key={s} value={s}>{s}</option>
+                          {(allSkills ?? []).map((s) => (
+                            <option key={s.id} value={s.name}>{s.name}</option>
                           ))}
                         </select>
                       </FormField>

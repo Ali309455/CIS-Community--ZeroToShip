@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle, XCircle, Clock, Check, X } from "lucide-react";
-import { MOCK_APPLICATIONS, MOCK_RECEIVED, type AppStatus, type Application } from "@/lib/data";
+import { useSentApplications, useReceivedApplications, useAcceptApplication, useRejectApplication } from "@/hooks/use-applications";
+import type { AppStatus, Application } from "@/lib/models";
 
 const STATUS_ICON: Record<AppStatus, React.ReactNode> = {
   pending: <Clock size={13} />,
@@ -175,18 +176,21 @@ function ReceivedCard({
 
 export default function Applications() {
   const [tab, setTab] = useState<"sent" | "received">("sent");
-  const [received, setReceived] = useState(MOCK_RECEIVED);
+  const { data: sentApplications } = useSentApplications();
+  const { data: receivedApplications } = useReceivedApplications();
+  const acceptMutation = useAcceptApplication();
+  const rejectMutation = useRejectApplication();
 
   const handleAccept = (id: string) => {
-    setReceived((prev) => prev.map((a) => a.id === id ? { ...a, status: "accepted" as const } : a));
+    acceptMutation.mutate({ id, role: "Member" });
   };
 
   const handleReject = (id: string) => {
-    setReceived((prev) => prev.map((a) => a.id === id ? { ...a, status: "rejected" as const } : a));
+    rejectMutation.mutate(id);
   };
 
-  const sentPending = MOCK_APPLICATIONS.filter((a) => a.status === "pending").length;
-  const receivedPending = received.filter((a) => a.status === "pending").length;
+  const sentPending = sentApplications?.filter((a) => a.status === "pending").length ?? 0;
+  const receivedPending = receivedApplications?.filter((a) => a.status === "pending").length ?? 0;
 
   return (
     <main className="min-h-screen px-6 py-12" style={{ background: "var(--paper)" }}>
@@ -246,7 +250,7 @@ export default function Applications() {
 
         {tab === "sent" ? (
           <div className="space-y-3">
-            {MOCK_APPLICATIONS.length === 0 ? (
+            {!sentApplications || sentApplications.length === 0 ? (
               <div className="text-center py-16">
                 <p className="text-lg font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                   No applications yet
@@ -263,12 +267,12 @@ export default function Applications() {
                 </Link>
               </div>
             ) : (
-              MOCK_APPLICATIONS.map((app) => <SentCard key={app.id} app={app} />)
+              sentApplications.map((app) => <SentCard key={app.id} app={app} />)
             )}
           </div>
         ) : (
           <div className="space-y-3">
-            {received.length === 0 ? (
+            {!receivedApplications || receivedApplications.length === 0 ? (
               <div className="text-center py-16">
                 <p className="text-lg font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                   No applications received
@@ -278,7 +282,7 @@ export default function Applications() {
                 </p>
               </div>
             ) : (
-              received.map((app) => (
+              receivedApplications.map((app) => (
                 <ReceivedCard key={app.id} app={app} onAccept={handleAccept} onReject={handleReject} />
               ))
             )}

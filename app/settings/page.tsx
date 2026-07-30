@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { Plus, Trash2, Save } from "lucide-react";
 import { PageHeader, FormField, PrimaryButton, inputCls, inputStyle } from "@/components/shared/ui";
-import { CURRENT_USER, SKILLS_LIST, type Skill, type UserLink } from "@/lib/data";
+import { useAuth } from "@/providers/auth-provider";
+import { useSkills } from "@/hooks/use-skills";
+import authService from "@/app/appwrite/auth";
+import dbservice from "@/app/appwrite/dbservice";
+import type { SkillDisplay, UserLink } from "@/lib/models";
 
 const LINK_PLATFORMS = ["GitHub", "LinkedIn", "Twitter", "Portfolio", "Website", "Other"];
 const ICON_MAP: Record<string, string> = {
@@ -16,13 +20,33 @@ const ICON_MAP: Record<string, string> = {
 };
 const PROFICIENCY_LEVELS = ["learning", "comfortable", "strong"] as const;
 
+const proficiencyMap: Record<string, string> = {
+  learning: "beginner",
+  comfortable: "intermediate",
+  strong: "expert",
+};
+
 export default function Settings() {
-  const [name, setName] = useState(CURRENT_USER.name);
-  const [department, setDepartment] = useState(CURRENT_USER.department);
-  const [university, setUniversity] = useState(CURRENT_USER.university);
-  const [skills, setSkills] = useState<Skill[]>(CURRENT_USER.skills);
-  const [links, setLinks] = useState<UserLink[]>(CURRENT_USER.links);
+  const { profile, refreshProfile } = useAuth();
+  const { data: allSkills } = useSkills();
+
+  const [name, setName] = useState(profile?.name ?? "");
+  const [department, setDepartment] = useState(profile?.department ?? "");
+  const [university, setUniversity] = useState(profile?.university ?? "");
+  const [skills, setSkills] = useState<SkillDisplay[]>(profile?.skills ?? []);
+  const [links, setLinks] = useState<UserLink[]>(profile?.links ?? []);
   const [saved, setSaved] = useState(false);
+
+  const profileKey = profile?.id;
+  const [prevProfileKey, setPrevProfileKey] = useState(profileKey);
+  if (profileKey && profileKey !== prevProfileKey) {
+    setPrevProfileKey(profileKey);
+    setName(profile!.name);
+    setDepartment(profile!.department);
+    setUniversity(profile!.university);
+    setSkills(profile!.skills);
+    setLinks(profile!.links);
+  }
 
   const addSkill = () => {
     setSkills((prev) => [...prev, { id: String(Date.now()), label: "", proficiency: "learning" }]);
@@ -30,7 +54,7 @@ export default function Settings() {
 
   const removeSkill = (id: string) => setSkills((prev) => prev.filter((s) => s.id !== id));
 
-  const updateSkill = (id: string, field: keyof Skill, value: string) => {
+  const updateSkill = (id: string, field: keyof SkillDisplay, value: string) => {
     setSkills((prev) => prev.map((s) => (s.id === id ? { ...s, [field]: value } : s)));
   };
 
@@ -51,10 +75,62 @@ export default function Settings() {
     );
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    if (!profile) return;
+
+    try {
+      await authService.updateName(name);
+      await dbservice.updateUserProfile(profile.id, {
+        name,
+        email: profile.email,
+        department,
+        university,
+      });
+
+      const existingSkills = (await dbservice.listUserSkills(profile.id))?.rows ?? [];
+      for (const s of existingSkills) {
+        await dbservice.removeUserSkill(s.$id);
+      }
+      for (const s of skills) {
+        if (!s.label) continue;
+        let skillRow = allSkills?.find((sk) => sk.name === s.label);
+        if (!skillRow) {
+          const created = await dbservice.createSkill({ name: s.label, category: "Other" });
+          if (created) skillRow = { id: created.$id, name: created.name, category: created.category };
+        }
+        if (skillRow) {
+          await dbservice.addUserSkill({
+            userId: profile.id,
+            skillId: skillRow.id,
+            proficiencyLevel: proficiencyMap[s.proficiency ?? "learning"] as "beginner" | "intermediate" | "expert",
+          });
+        }
+      }
+
+      const existingLinks = (await dbservice.listUserLinks(profile.id))?.rows ?? [];
+      for (const l of existingLinks) {
+        await dbservice.deleteUserLink(l.$id);
+      }
+      for (const link of links) {
+        if (link.url) {
+          const plat = link.platform.toLowerCase();
+          const platform = (["github", "linkedin", "portfolio", "twitter", "other"].includes(plat) ? plat : "other") as "linkedin" | "github" | "portfolio" | "twitter" | "other";
+          await dbservice.addUserLink({
+            userId: profile.id,
+            platform: ["github", "linkedin", "portfolio", "twitter", "other"].includes(platform)
+              ? platform : "other",
+            url: link.url,
+          });
+        }
+      }
+
+      await refreshProfile();
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch {
+      alert("Failed to save settings. Please try again.");
+    }
   };
 
   return (
@@ -102,15 +178,17 @@ export default function Settings() {
             <div className="space-y-2">
               {skills.map((skill) => (
                 <div key={skill.id} className="flex items-center gap-2">
-                  <select
+                  <input
                     value={skill.label}
                     onChange={(e) => updateSkill(skill.id, "label", e.target.value)}
-                    className={`${inputCls} flex-1`}
-                    style={{ ...inputStyle, appearance: "none" }}
-                  >
-                    <option value="">Select skill&#8230;</option>
-                    {SKILLS_LIST.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                    placeholder="Type a skill or select one…"
+                    list={`skill-list-${skill.id}`}
+                    className={inputCls}
+                    style={inputStyle}
+                  />
+                  <datalist id={`skill-list-${skill.id}`}>
+                    {(allSkills ?? []).map((s) => <option key={s.id} value={s.name} />)}
+                  </datalist>
                   <div className="flex rounded-lg overflow-hidden border shrink-0" style={{ borderColor: "var(--line)" }}>
                     {PROFICIENCY_LEVELS.map((p) => (
                       <button
@@ -163,26 +241,28 @@ export default function Settings() {
             </div>
             <div className="space-y-2">
               {links.map((link, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <select
-                    value={link.platform}
-                    onChange={(e) => updateLink(i, "platform", e.target.value)}
-                    className={`${inputCls} w-36 shrink-0`}
-                    style={{ ...inputStyle, appearance: "none" }}
-                  >
-                    {LINK_PLATFORMS.map((p) => <option key={p}>{p}</option>)}
-                  </select>
-                  <input
-                    value={link.url}
-                    onChange={(e) => updateLink(i, "url", e.target.value)}
-                    placeholder="https://&#8230;"
-                    className={`${inputCls} flex-1`}
-                    style={inputStyle}
-                  />
+                <div key={i} className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="flex items-center gap-2 flex-1">
+                    <select
+                      value={link.platform}
+                      onChange={(e) => updateLink(i, "platform", e.target.value)}
+                      className={`${inputCls} sm:w-1/2`}
+                      style={{ ...inputStyle, appearance: "none" }}
+                    >
+                      {LINK_PLATFORMS.map((p) => <option key={p}>{p}</option>)}
+                    </select>
+                    <input
+                      value={link.url}
+                      onChange={(e) => updateLink(i, "url", e.target.value)}
+                      placeholder="https://&#8230;"
+                      className={`${inputCls} sm:w-1/2`}
+                      style={inputStyle}
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={() => removeLink(i)}
-                    className="p-2 rounded transition-all hover:opacity-60 shrink-0"
+                    className="p-2 rounded transition-all hover:opacity-60 shrink-0 self-end sm:self-center"
                     style={{ color: "var(--alert)" }}
                   >
                     <Trash2 size={14} />

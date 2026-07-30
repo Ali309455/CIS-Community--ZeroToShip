@@ -6,7 +6,9 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { X, ArrowRight, ChevronRight } from "lucide-react";
 import { StatusBadge, FormField, inputCls, inputStyle } from "@/components/shared/ui";
-import { PROJECTS, CURRENT_USER } from "@/lib/data";
+import { useProject } from "@/hooks/use-projects";
+import { useApply } from "@/hooks/use-applications";
+import { useAuth } from "@/providers/auth-provider";
 
 function Avatar({ initials, size = 40 }: { initials: string; size?: number }) {
   const palette = ["#E8A33D", "#5C8A66", "#16213E", "#C15B4A", "#4a7eb5"];
@@ -30,6 +32,7 @@ function Avatar({ initials, size = 40 }: { initials: string; size?: number }) {
 
 interface Need {
   id: string;
+  skillId: string;
   skill: string;
   roleTitle: string;
   spotsOpen: number;
@@ -39,14 +42,18 @@ function ApplyModal({
   open,
   onClose,
   projectTitle,
+  projectId,
   needs,
   preselectedId,
+  applyMutation,
 }: {
   open: boolean;
   onClose: () => void;
   projectTitle: string;
+  projectId: string;
   needs: Need[];
   preselectedId: string;
+  applyMutation: { mutate: (data: { projectId: string; skillId: string }, opts?: { onSuccess?: () => void }) => void };
 }) {
   const [selectedNeedId, setSelectedNeedId] = useState(preselectedId);
   const [note, setNote] = useState("");
@@ -56,7 +63,12 @@ function ApplyModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    if (selectedNeed) {
+      applyMutation.mutate(
+        { projectId, skillId: selectedNeed.skillId },
+        { onSuccess: () => setSubmitted(true) },
+      );
+    }
   };
 
   const handleClose = () => {
@@ -299,7 +311,9 @@ function ApplyModal({
 
 export default function ProjectDetail() {
   const params = useParams<{ projectId: string }>();
-  const project = PROJECTS.find((p) => p.id === params.projectId);
+  const { data: project, isLoading } = useProject(params.projectId);
+  const { profile } = useAuth();
+  const applyMutation = useApply();
 
   const [applyOpen, setApplyOpen] = useState(false);
   const [preselectedNeedId, setPreselectedNeedId] = useState("");
@@ -308,6 +322,17 @@ export default function ProjectDetail() {
     setPreselectedNeedId(needId);
     setApplyOpen(true);
   };
+
+  if (isLoading) {
+    return (
+      <main className="min-h-screen flex items-center justify-center px-6" style={{ background: "var(--paper)" }}>
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 rounded-full animate-spin mx-auto mb-4" style={{ borderColor: "var(--signal)", borderTopColor: "transparent" }} />
+          <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>Loading project&hellip;</p>
+        </div>
+      </main>
+    );
+  }
 
   if (!project) {
     return (
@@ -330,7 +355,7 @@ export default function ProjectDetail() {
     );
   }
 
-  const isOwner = project.owner === CURRENT_USER.username;
+  const isOwner = profile ? project.owner === profile.id : false;
   const openNeeds = project.needs.filter((n) => n.spotsOpen > 0);
 
   return (
@@ -595,8 +620,10 @@ export default function ProjectDetail() {
         open={applyOpen}
         onClose={() => setApplyOpen(false)}
         projectTitle={project.title}
+        projectId={project.id}
         needs={openNeeds}
         preselectedId={preselectedNeedId}
+        applyMutation={applyMutation}
       />
     </main>
   );

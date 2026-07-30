@@ -4,8 +4,8 @@ import { useRef } from "react";
 import Link from "next/link";
 import { motion, useInView } from "motion/react";
 import { ArrowRight } from "lucide-react";
-import type { Project, ProjectStatus } from "@/lib/data";
-import { STATUS_META } from "@/lib/data";
+import type { Project, ProjectStatus } from "@/lib/models";
+import { STATUS_META } from "@/lib/models";
 
 export function StatusBadge({ status }: { status: ProjectStatus }) {
   const m = STATUS_META[status];

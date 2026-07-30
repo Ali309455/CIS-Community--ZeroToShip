@@ -4,7 +4,9 @@ import { Suspense, useState, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { SkillTag, ProjectCard, StaggerReveal, RevealItem } from "@/components/shared/ui";
-import { PROJECTS, type ProjectStatus } from "@/lib/data";
+import { useProjects } from "@/hooks/use-projects";
+import { useSkills } from "@/hooks/use-skills";
+import type { ProjectStatus } from "@/lib/models";
 
 export default function Browse() {
   return (
@@ -22,15 +24,14 @@ const STATUSES: { value: ProjectStatus | "all"; label: string }[] = [
   { value: "completed", label: "COMPLETED" },
 ];
 
-const POPULAR_SKILLS = [
-  "React", "Python", "Rust", "TypeScript", "ML/AI",
-  "iOS", "Swift", "Postgres", "Flutter", "Figma",
-  "Go", "D3.js", "ARKit", "NLP", "Docker",
-];
-
 function BrowseContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+
+  const { data: allProjects } = useProjects();
+  const { data: allSkills } = useSkills();
+
+  const POPULAR_SKILLS = allSkills?.slice(0, 15) ?? [];
 
   const initialSkill = searchParams.get("skill") ?? "";
   const [query, setQuery] = useState("");
@@ -57,14 +58,15 @@ function BrowseContent() {
   };
 
   const filtered = useMemo(() => {
-    return PROJECTS.filter((p) => {
+    if (!allProjects) return [];
+    return allProjects.filter((p) => {
       const matchQuery = query === "" || p.title.toLowerCase().includes(query.toLowerCase()) || p.description.toLowerCase().includes(query.toLowerCase());
       const matchSkills = activeSkills.size === 0 || p.skills.some((s) => activeSkills.has(s));
       const matchStatus = activeStatus === "all" || p.status === activeStatus;
       const matchUni = university === "all" || p.university === "MIT";
       return matchQuery && matchSkills && matchStatus && matchUni;
     });
-  }, [query, activeSkills, activeStatus, university]);
+  }, [query, activeSkills, activeStatus, university, allProjects]);
 
   const hasFilters = query !== "" || activeSkills.size > 0 || activeStatus !== "all" || university !== "mine";
 
@@ -134,7 +136,7 @@ function BrowseContent() {
 
           <div className="flex flex-wrap gap-2">
             {POPULAR_SKILLS.map((s) => (
-              <SkillTag key={s} label={s} active={activeSkills.has(s)} onClick={() => toggleSkill(s)} />
+              <SkillTag key={s.name} label={s.name} active={activeSkills.has(s.name)} onClick={() => toggleSkill(s.name)} />
             ))}
           </div>
         </div>
