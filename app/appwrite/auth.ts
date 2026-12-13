@@ -166,32 +166,36 @@ export class AuthService {
   }
 
   // =====================================================================
-  // OAuth (GitHub)
+  // OAuth (Google, GitHub)
   // =====================================================================
 
-  /**
-   * Initiates GitHub OAuth2 login. This redirects the browser away from
-   * your app to GitHub, then back to the redirectUrl with an active
-   * session. Because this is a full-page redirect, it does not return a
-   * value — the callback route handles session detection + profile init.
-   */
-  loginWithGitHub(redirectUrl: string = window.location.origin + "/auth/callback"): void {
-    this.account.createOAuth2Session(
-      OAuthProvider.Github,
-      redirectUrl,
-      window.location.origin + "/sign-in",
-    );
+  // Token flow: Appwrite redirects back with ?userId&secret and the app creates
+  // the session itself. The cookie-only flow (createOAuth2Session) breaks when
+  // the browser blocks third-party cookies, e.g. localhost + cloud.appwrite.io.
+  private loginWithProvider(provider: OAuthProvider): void {
+    const callback = window.location.origin + "/auth/callback";
+    this.account.createOAuth2Token({ provider, success: callback, failure: callback });
   }
 
-  /**
-   * Initiates Google OAuth2 login.
-   */
-  loginWithGoogle(redirectUrl: string = window.location.origin + "/auth/callback"): void {
-    this.account.createOAuth2Session(
-      OAuthProvider.Google,
-      redirectUrl,
-      window.location.origin + "/sign-in",
-    );
+  loginWithGitHub(): void {
+    this.loginWithProvider(OAuthProvider.Github);
+  }
+
+  loginWithGoogle(): void {
+    this.loginWithProvider(OAuthProvider.Google);
+  }
+
+  /** Turns the one-time token from the OAuth redirect into a session. */
+  async completeOAuth(userId: string, secret: string): Promise<boolean> {
+    await this.account.deleteSession("current").catch(() => {});
+    try {
+      await this.account.createSession({ userId, secret });
+      return true;
+    } catch (error) {
+      console.log("OAuth Session Error: ", error);
+      this.lastError = (error as Error).message;
+      return false;
+    }
   }
 }
 

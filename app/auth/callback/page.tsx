@@ -1,21 +1,40 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/providers/auth-provider";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import authService from "@/app/appwrite/auth";
 
 export default function AuthCallback() {
-  const router = useRouter();
-  const { profile, loading } = useAuth();
+  const [error, setError] = useState("");
+  const started = useRef(false);
 
   useEffect(() => {
-    if (loading) return;
-    router.replace(profile ? "/dashboard" : "/sign-in");
-  }, [loading, profile, router]);
+    if (started.current) return; // the secret works only once
+    started.current = true;
+
+    (async () => {
+      const params = new URLSearchParams(window.location.search);
+      const userId = params.get("userId");
+      const secret = params.get("secret");
+      if (userId && secret && (await authService.completeOAuth(userId, secret))) {
+        // Full reload so the whole app starts with the new session.
+        window.location.replace("/dashboard");
+        return;
+      }
+      setError(authService.lastError || params.get("error") || "The provider did not return a sign-in token.");
+    })();
+  }, []);
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-6" style={{ background: "var(--paper)" }}>
-      <p className="text-sm" style={{ color: "rgba(22,33,62,0.5)" }}>Completing sign in&hellip;</p>
+    <main className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center" style={{ background: "var(--paper)" }}>
+      {error ? (
+        <>
+          <p className="text-sm max-w-md" style={{ color: "var(--alert)" }}>Sign-in failed: {error}</p>
+          <Link href="/sign-in" className="text-sm underline">Back to sign in</Link>
+        </>
+      ) : (
+        <p className="text-sm" style={{ color: "rgba(22,33,62,0.5)" }}>Completing sign in&hellip;</p>
+      )}
     </main>
   );
 }
