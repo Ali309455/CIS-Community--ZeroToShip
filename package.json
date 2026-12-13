@@ -1,5 +1,5 @@
 {
-  "name": "myapp",
+  "name": "peerbuild",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "setup:db": "tsx --env-file=.env.local scripts/init-appwrite.ts"
   },
   "dependencies": {
     "@appwrite.io/react": "^0.1.0",
@@ -70,6 +71,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.12",
     "tailwindcss": "^4",
+    "tsx": "^4.20.6",
     "typescript": "^5"
   }
 }

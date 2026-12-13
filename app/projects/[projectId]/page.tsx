@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { X, ArrowRight, ChevronRight } from "lucide-react";
@@ -53,7 +53,13 @@ function ApplyModal({
   projectId: string;
   needs: Need[];
   preselectedId: string;
-  applyMutation: { mutate: (data: { projectId: string; skillId: string }, opts?: { onSuccess?: () => void }) => void };
+  applyMutation: {
+    mutate: (
+      data: { projectId: string; needId: string; note: string },
+      opts?: { onSuccess?: () => void; onError?: (error: Error) => void },
+    ) => void;
+    isPending: boolean;
+  };
 }) {
   const [selectedNeedId, setSelectedNeedId] = useState(preselectedId);
   const [note, setNote] = useState("");
@@ -65,8 +71,8 @@ function ApplyModal({
     e.preventDefault();
     if (selectedNeed) {
       applyMutation.mutate(
-        { projectId, skillId: selectedNeed.skillId },
-        { onSuccess: () => setSubmitted(true) },
+        { projectId, needId: selectedNeed.id, note },
+        { onSuccess: () => setSubmitted(true), onError: (error) => alert(error.message) },
       );
     }
   };
@@ -285,6 +291,7 @@ function ApplyModal({
                   <div className="flex gap-3 pt-1">
                     <button
                       type="submit"
+                      disabled={applyMutation.isPending}
                       className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2"
                       style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
                     >
@@ -313,12 +320,17 @@ export default function ProjectDetail() {
   const params = useParams<{ projectId: string }>();
   const { data: project, isLoading } = useProject(params.projectId);
   const { profile } = useAuth();
+  const router = useRouter();
   const applyMutation = useApply();
 
   const [applyOpen, setApplyOpen] = useState(false);
   const [preselectedNeedId, setPreselectedNeedId] = useState("");
 
   const openApply = (needId: string) => {
+    if (!profile) {
+      router.push("/sign-in");
+      return;
+    }
     setPreselectedNeedId(needId);
     setApplyOpen(true);
   };
@@ -496,15 +508,6 @@ export default function ProjectDetail() {
                 >
                   Looking for &mdash; {openNeeds.length} open role{openNeeds.length !== 1 ? "s" : ""}
                 </p>
-                {!isOwner && openNeeds.length > 1 && (
-                  <button
-                    onClick={() => openApply(openNeeds[0].id)}
-                    className="text-[11px] tracking-[0.06em] uppercase transition-opacity hover:opacity-60"
-                    style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}
-                  >
-                    Apply to multiple &rarr;
-                  </button>
-                )}
               </div>
 
               <div className="space-y-3">
@@ -617,6 +620,7 @@ export default function ProjectDetail() {
       </div>
 
       <ApplyModal
+        key={preselectedNeedId}
         open={applyOpen}
         onClose={() => setApplyOpen(false)}
         projectTitle={project.title}

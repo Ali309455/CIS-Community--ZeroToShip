@@ -12,49 +12,21 @@ export class AuthError extends Error {
   }
 }
 
-function getAccountWithJWT(jwt: string) {
-  const client = new Client()
-    .setEndpoint(process.env.NEXT_PUBLIC_APPWRITE_URL ?? "")
-    .setProject(process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID ?? "")
-    .setJWT(jwt);
-  return new Account(client);
-}
-
-function extractJWT(request: NextRequest): string | null {
-  const header = request.headers.get("Authorization");
-  if (!header?.startsWith("Bearer ")) return null;
-  return header.slice(7);
-}
-
 export async function authenticateUser(
   request: NextRequest,
 ): Promise<Models.User<Models.Preferences>> {
-  const jwt = extractJWT(request);
-  if (!jwt) {
-    throw new AuthError(401, "Missing or invalid Authorization header");
+  const header = request.headers.get("Authorization");
+  if (!header?.startsWith("Bearer ")) {
+    throw new AuthError(401, "Please sign in");
   }
 
   try {
-    const account = getAccountWithJWT(jwt);
-    return await account.get();
+    const client = new Client()
+      .setEndpoint(process.env.NEXT_PUBLIC_APPWRITE_URL ?? "")
+      .setProject(process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID ?? "")
+      .setJWT(header.slice(7));
+    return await new Account(client).get();
   } catch {
-    throw new AuthError(401, "Invalid or expired JWT");
+    throw new AuthError(401, "Your session has expired. Please sign in again.");
   }
-}
-
-export async function getOptionalUser(
-  request: NextRequest,
-): Promise<Models.User<Models.Preferences> | null> {
-  try {
-    return await authenticateUser(request);
-  } catch {
-    return null;
-  }
-}
-
-export async function getUserIdFromRequest(
-  request: NextRequest,
-): Promise<string | null> {
-  const user = await getOptionalUser(request);
-  return user?.$id ?? null;
 }

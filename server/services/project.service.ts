@@ -1,331 +1,180 @@
-import { getTables, databaseId, tableIds, Query } from "../client";
-import type { Models } from "appwrite";
+import { getTables, databaseId, tableIds, Query, ID, listAll, listIn, findRow } from "../client";
+import { HttpError, text } from "../http";
 import type { ProjectRow, ProjectMemberRow, ProjectSkillNeedRow, SkillRow, UserRow } from "@/app/types";
 import type { Project, TeamMember, SkillNeed } from "@/lib/models";
+import { initials } from "@/lib/format";
 
-interface ProjectWithRelations extends ProjectRow {
-  members?: ProjectMemberRow[];
-  needs?: ProjectSkillNeedRow[];
-}
+const STATUSES = ["idea", "in_progress", "recruiting", "completed"];
+const SCALES = ["personal", "industry_level"];
 
-async function listSkillsMap(): Promise<Map<string, string>> {
-  const result = await getTables().listRows<SkillRow>({
-    databaseId,
-    tableId: tableIds.skills,
-    queries: [Query.limit(200)],
-  });
-  const map = new Map<string, string>();
-  for (const row of result.rows) {
-    map.set(row.$id, row.name);
-  }
-  return map;
-}
+async function hydrate(rows: ProjectRow[]): Promise<Project[]> {
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.$id);
+  const [members, needs] = await Promise.all([
+    listIn<ProjectMemberRow>(tableIds.projectMembers, "projectId", ids),
+    listIn<ProjectSkillNeedRow>(tableIds.projectSkillNeeds, "projectId", ids),
+  ]);
+  const [users, skills] = await Promise.all([
+    listIn<UserRow>(tableIds.users, "$id", [...rows.map((r) => r.ownerId), ...members.map((m) => m.userId)]),
+    listIn<SkillRow>(tableIds.skills, "$id", needs.map((n) => n.skillId)),
+  ]);
+  const userMap = new Map(users.map((u) => [u.$id, u]));
+  const skillMap = new Map(skills.map((s) => [s.$id, s.name]));
 
-async function listUsersMap(): Promise<Map<string, UserRow>> {
-  const result = await getTables().listRows<UserRow>({
-    databaseId,
-    tableId: tableIds.users,
-    queries: [Query.limit(200)],
-  });
-  const map = new Map<string, UserRow>();
-  for (const row of result.rows) {
-    map.set(row.$id, row);
-  }
-  return map;
-}
-
-function makeInitials(name: string): string {
-  return name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-}
-
-export async function getProjectById(id: string): Promise<Project | null> {
-  try {
-    const project = await getTables().getRow<ProjectRow>({
-      databaseId,
-      tableId: tableIds.projects,
-      rowId: id,
-    });
-
-    const [members, needs, skillsMap, usersMap] = await Promise.all([
-      getTables().listRows<ProjectMemberRow>({
-        databaseId,
-        tableId: tableIds.projectMembers,
-        queries: [Query.equal("projectId", id)],
-      }),
-      getTables().listRows<ProjectSkillNeedRow>({
-        databaseId,
-        tableId: tableIds.projectSkillNeeds,
-        queries: [Query.equal("projectId", id)],
-      }),
-      listSkillsMap(),
-      listUsersMap(),
-    ]);
-
-    const team: TeamMember[] = [{
-      userId: project.ownerId,
-      name: project.ownerName,
-      role: "Owner",
-      initials: makeInitials(project.ownerName),
-    }];
-
-    for (const m of members.rows) {
-      const user = usersMap.get(m.userId);
-      team.push({
-        userId: m.userId,
-        name: user?.name ?? m.userId,
-        role: m.role,
-        initials: makeInitials(user?.name ?? m.userId),
-      });
-    }
-
-    const needsList: SkillNeed[] = needs.rows.map((n) => ({
-      id: n.$id,
-      skillId: n.skillId,
-      skill: skillsMap.get(n.skillId) ?? n.skillId,
-      roleTitle: n.roleTitle,
-      spotsOpen: n.spotsOpen,
-    }));
-
-    const skills = [...new Set(needsList.map((n) => n.skill))];
-    const totalSpots = needsList.reduce((sum, n) => sum + n.spotsOpen, 0);
-
-    const ownerProfile = usersMap.get(project.ownerId);
+  return rows.map((row) => {
+    const owner = userMap.get(row.ownerId);
+    const ownerName = owner?.name ?? row.ownerName;
+    const team: TeamMember[] = [
+      { userId: row.ownerId, name: ownerName, role: "Owner", initials: initials(ownerName) },
+      ...members
+        .filter((m) => m.projectId === row.$id && m.userId !== row.ownerId)
+        .map((m) => {
+          const name = userMap.get(m.userId)?.name ?? "Member";
+          return { userId: m.userId, name, role: m.role, initials: initials(name) };
+        }),
+    ];
+    const needList: SkillNeed[] = needs
+      .filter((n) => n.projectId === row.$id)
+      .map((n) => ({
+        id: n.$id,
+        skillId: n.skillId,
+        skill: skillMap.get(n.skillId) ?? "Other",
+        roleTitle: n.roleTitle,
+        spotsOpen: n.spotsOpen,
+      }));
 
     return {
-      id: project.$id,
-      title: project.title,
-      description: project.description,
-      status: project.status,
-      scale: project.scale,
-      skills,
-      spotsOpen: totalSpots,
-      owner: project.ownerId,
-      ownerName: project.ownerName,
-      university: ownerProfile?.university ?? "",
+      id: row.$id,
+      title: row.title,
+      description: row.description,
+      status: row.status,
+      scale: row.scale,
+      skills: [...new Set(needList.map((n) => n.skill))],
+      spotsOpen: needList.reduce((sum, n) => sum + n.spotsOpen, 0),
+      owner: row.ownerId,
+      ownerName,
+      university: owner?.university ?? "",
       team,
-      needs: needsList,
+      needs: needList,
     };
-  } catch {
-    return null;
-  }
+  });
 }
 
-export async function listProjects(params?: {
+export async function getProjectById(id: string): Promise<Project> {
+  const row = await findRow<ProjectRow>(tableIds.projects, id);
+  if (!row) throw new HttpError(404, "Project not found");
+  return (await hydrate([row]))[0];
+}
+
+export async function listProjects(filters: {
   status?: string;
   skill?: string;
   university?: string;
   ownerId?: string;
   limit?: number;
 }): Promise<Project[]> {
-  const queries: string[] = [];
+  const queries = [Query.orderDesc("$createdAt")];
+  if (filters.status && filters.status !== "all") queries.push(Query.equal("status", filters.status));
+  if (filters.ownerId) queries.push(Query.equal("ownerId", filters.ownerId));
 
-  if (params?.status && params.status !== "all") {
-    queries.push(Query.equal("status", params.status));
+  let projects = await hydrate(await listAll<ProjectRow>(tableIds.projects, queries));
+  if (filters.skill) {
+    const wanted = filters.skill.toLowerCase();
+    projects = projects.filter((p) => p.skills.some((s) => s.toLowerCase() === wanted));
   }
-  if (params?.ownerId) {
-    queries.push(Query.equal("ownerId", params.ownerId));
-  }
-  if (params?.limit) {
-    queries.push(Query.limit(params.limit));
-  }
-
-  const result = await getTables().listRows<ProjectRow>({
-    databaseId,
-    tableId: tableIds.projects,
-    queries,
-  });
-
-  if (result.rows.length === 0) return [];
-
-  const projectIds = result.rows.map((r) => r.$id);
-  const [allMembers, allNeeds, skillsMap, usersMap] = await Promise.all([
-    getTables().listRows<ProjectMemberRow>({
-      databaseId,
-      tableId: tableIds.projectMembers,
-      queries: [Query.equal("projectId", projectIds)],
-    }),
-    getTables().listRows<ProjectSkillNeedRow>({
-      databaseId,
-      tableId: tableIds.projectSkillNeeds,
-      queries: [Query.equal("projectId", projectIds)],
-    }),
-    listSkillsMap(),
-    listUsersMap(),
-  ]);
-
-  const membersByProject = new Map<string, ProjectMemberRow[]>();
-  for (const m of allMembers.rows) {
-    const list = membersByProject.get(m.projectId) ?? [];
-    list.push(m);
-    membersByProject.set(m.projectId, list);
-  }
-
-  const needsByProject = new Map<string, ProjectSkillNeedRow[]>();
-  for (const n of allNeeds.rows) {
-    const list = needsByProject.get(n.projectId) ?? [];
-    list.push(n);
-    needsByProject.set(n.projectId, list);
-  }
-
-  const projects: Project[] = [];
-
-  for (const row of result.rows) {
-    const needs = needsByProject.get(row.$id) ?? [];
-    const members = membersByProject.get(row.$id) ?? [];
-
-    const needsList: SkillNeed[] = needs.map((n) => ({
-      id: n.$id,
-      skillId: n.skillId,
-      skill: skillsMap.get(n.skillId) ?? n.skillId,
-      roleTitle: n.roleTitle,
-      spotsOpen: n.spotsOpen,
-    }));
-
-    const skills = [...new Set(needsList.map((n) => n.skill))];
-    const totalSpots = needsList.reduce((sum, n) => sum + n.spotsOpen, 0);
-
-    const team: TeamMember[] = [{
-      userId: row.ownerId,
-      name: row.ownerName,
-      role: "Owner",
-      initials: makeInitials(row.ownerName),
-    }];
-
-    for (const m of members) {
-      const user = usersMap.get(m.userId);
-      team.push({
-        userId: m.userId,
-        name: user?.name ?? m.userId,
-        role: m.role,
-        initials: makeInitials(user?.name ?? m.userId),
-      });
-    }
-
-    const ownerProfile = usersMap.get(row.ownerId);
-
-    if (params?.skill) {
-      const hasSkill = needsList.some((n) =>
-        n.skill.toLowerCase() === params.skill!.toLowerCase()
-      );
-      if (!hasSkill) continue;
-    }
-
-    if (params?.university) {
-      if (ownerProfile?.university !== params.university) continue;
-    }
-
-    projects.push({
-      id: row.$id,
-      title: row.title,
-      description: row.description,
-      status: row.status,
-      scale: row.scale,
-      skills,
-      spotsOpen: totalSpots,
-      owner: row.ownerId,
-      ownerName: row.ownerName,
-      university: ownerProfile?.university ?? "",
-      team,
-      needs: needsList,
-    });
-  }
-
-  return projects;
+  if (filters.university) projects = projects.filter((p) => p.university === filters.university);
+  return filters.limit && filters.limit > 0 ? projects.slice(0, filters.limit) : projects;
 }
 
-export async function createProject(data: {
-  ownerId: string;
-  ownerName: string;
-  title: string;
-  description: string;
-  status: string;
-  scale: string;
-  needs: { skillId: string; roleTitle: string; spotsOpen: number }[];
-}): Promise<Project> {
+interface NeedInput {
+  id?: string;
+  skillId: string;
+  roleTitle: string;
+  spotsOpen: number;
+}
+
+function parseProject(body: Record<string, unknown>) {
+  const status = text(body.status, "Status", 20);
+  const scale = text(body.scale, "Scale", 20);
+  if (!STATUSES.includes(status)) throw new HttpError(400, "Invalid status");
+  if (!SCALES.includes(scale)) throw new HttpError(400, "Invalid scale");
+
+  const rawNeeds = Array.isArray(body.needs) ? (body.needs as Record<string, unknown>[]) : [];
+  if (rawNeeds.length > 20) throw new HttpError(400, "A project can have at most 20 roles");
+  const needs: NeedInput[] = rawNeeds.map((n) => {
+    const spotsOpen = Number(n?.spotsOpen);
+    if (!Number.isInteger(spotsOpen) || spotsOpen < 0 || spotsOpen > 10) {
+      throw new HttpError(400, "Spots open must be between 0 and 10");
+    }
+    return {
+      id: typeof n.id === "string" ? n.id : undefined,
+      skillId: text(n.skillId, "Skill", 36),
+      roleTitle: text(n.roleTitle, "Role title", 64),
+      spotsOpen,
+    };
+  });
+
+  return {
+    fields: {
+      title: text(body.title, "Title", 128),
+      description: text(body.description, "Description", 5000),
+      status: status as ProjectRow["status"],
+      scale: scale as ProjectRow["scale"],
+    },
+    needs,
+  };
+}
+
+function createNeed(projectId: string, need: NeedInput) {
+  const { skillId, roleTitle, spotsOpen } = need;
+  return getTables().createRow({
+    databaseId,
+    tableId: tableIds.projectSkillNeeds,
+    rowId: ID.unique(),
+    data: { projectId, skillId, roleTitle, spotsOpen },
+  });
+}
+
+export async function createProject(ownerId: string, ownerName: string, body: Record<string, unknown>) {
+  const { fields, needs } = parseProject(body);
   const project = await getTables().createRow<ProjectRow>({
     databaseId,
     tableId: tableIds.projects,
     rowId: ID.unique(),
-    data: {
-      ownerId: data.ownerId,
-      ownerName: data.ownerName,
-      title: data.title,
-      description: data.description,
-      status: data.status as ProjectRow["status"],
-      scale: data.scale as ProjectRow["scale"],
-    },
+    data: { ownerId, ownerName, ...fields },
   });
-
-  const needIds: string[] = [];
-  for (const n of data.needs) {
-    const need = await getTables().createRow<ProjectSkillNeedRow>({
-      databaseId,
-      tableId: tableIds.projectSkillNeeds,
-      rowId: ID.unique(),
-      data: {
-        projectId: project.$id,
-        skillId: n.skillId,
-        roleTitle: n.roleTitle,
-        spotsOpen: n.spotsOpen,
-      },
-    });
-    needIds.push(need.$id);
-  }
-
-  const [skillsMap, usersMap] = await Promise.all([listSkillsMap(), listUsersMap()]);
-
-  const needsList: SkillNeed[] = needIds.map((id) => ({
-    id,
-    skillId: data.needs[needIds.indexOf(id)]?.skillId ?? "",
-    skill: skillsMap.get(data.needs[needIds.indexOf(id)]?.skillId ?? "") ?? "",
-    roleTitle: data.needs[needIds.indexOf(id)]?.roleTitle ?? "",
-    spotsOpen: data.needs[needIds.indexOf(id)]?.spotsOpen ?? 0,
-  }));
-
-  return {
-    id: project.$id,
-    title: project.title,
-    description: project.description,
-    status: project.status,
-    scale: project.scale,
-    skills: [...new Set(needsList.map((n) => n.skill))],
-    spotsOpen: needsList.reduce((sum, n) => sum + n.spotsOpen, 0),
-    owner: project.ownerId,
-    ownerName: project.ownerName,
-    university: usersMap.get(project.ownerId)?.university ?? "",
-    team: [{
-      userId: project.ownerId,
-      name: project.ownerName,
-      role: "Owner",
-      initials: makeInitials(project.ownerName),
-    }],
-    needs: needsList,
-  };
+  for (const need of needs) await createNeed(project.$id, need);
+  return getProjectById(project.$id);
 }
 
-export async function updateProject(
-  id: string,
-  data: Partial<{ title: string; description: string; status: string; scale: string }>,
-): Promise<Project | null> {
-  const updateData: Record<string, string> = {};
-  if (data.title) updateData.title = data.title;
-  if (data.description) updateData.description = data.description;
-  if (data.status) updateData.status = data.status;
-  if (data.scale) updateData.scale = data.scale;
+export async function updateProject(id: string, userId: string, body: Record<string, unknown>) {
+  const row = await findRow<ProjectRow>(tableIds.projects, id);
+  if (!row) throw new HttpError(404, "Project not found");
+  if (row.ownerId !== userId) throw new HttpError(403, "Only the project owner can edit");
 
-  await getTables().updateRow({
-    databaseId,
-    tableId: tableIds.projects,
-    rowId: id,
-    data: updateData,
-  });
+  const { fields, needs } = parseProject(body);
+  await getTables().updateRow({ databaseId, tableId: tableIds.projects, rowId: id, data: fields });
 
+  const existing = await listAll<ProjectSkillNeedRow>(tableIds.projectSkillNeeds, [Query.equal("projectId", id)]);
+  const kept = new Set<string>();
+  for (const need of needs) {
+    if (need.id && existing.some((e) => e.$id === need.id)) {
+      kept.add(need.id);
+      const { skillId, roleTitle, spotsOpen } = need;
+      await getTables().updateRow({
+        databaseId,
+        tableId: tableIds.projectSkillNeeds,
+        rowId: need.id,
+        data: { skillId, roleTitle, spotsOpen },
+      });
+    } else {
+      await createNeed(id, need);
+    }
+  }
+  for (const old of existing) {
+    if (!kept.has(old.$id)) {
+      await getTables().deleteRow({ databaseId, tableId: tableIds.projectSkillNeeds, rowId: old.$id });
+    }
+  }
   return getProjectById(id);
 }
-
-const ID = {
-  unique: () =>
-    "id_" +
-    Date.now().toString(36) +
-    Math.random().toString(36).substring(2, 10),
-};

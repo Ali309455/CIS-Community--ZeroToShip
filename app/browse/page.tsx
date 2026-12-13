@@ -6,6 +6,7 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import { SkillTag, ProjectCard, StaggerReveal, RevealItem } from "@/components/shared/ui";
 import { useProjects } from "@/hooks/use-projects";
 import { useSkills } from "@/hooks/use-skills";
+import { useAuth } from "@/providers/auth-provider";
 import type { ProjectStatus } from "@/lib/models";
 
 export default function Browse() {
@@ -28,6 +29,7 @@ function BrowseContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
+  const { profile } = useAuth();
   const { data: allProjects } = useProjects();
   const { data: allSkills } = useSkills();
 
@@ -63,12 +65,12 @@ function BrowseContent() {
       const matchQuery = query === "" || p.title.toLowerCase().includes(query.toLowerCase()) || p.description.toLowerCase().includes(query.toLowerCase());
       const matchSkills = activeSkills.size === 0 || p.skills.some((s) => activeSkills.has(s));
       const matchStatus = activeStatus === "all" || p.status === activeStatus;
-      const matchUni = university === "all" || p.university === "MIT";
+      const matchUni = university === "all" || p.university === profile?.university;
       return matchQuery && matchSkills && matchStatus && matchUni;
     });
-  }, [query, activeSkills, activeStatus, university, allProjects]);
+  }, [query, activeSkills, activeStatus, university, allProjects, profile?.university]);
 
-  const hasFilters = query !== "" || activeSkills.size > 0 || activeStatus !== "all" || university !== "mine";
+  const hasFilters = query !== "" || activeSkills.size > 0 || activeStatus !== "all" || university !== "all";
 
   return (
     <main className="min-h-screen" style={{ background: "var(--paper)" }}>
@@ -89,7 +91,7 @@ function BrowseContent() {
               />
             </div>
             <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: "var(--line)" }}>
-              {(["all", "mine"] as const).map((u) => (
+              {(profile?.university ? (["all", "mine"] as const) : (["all"] as const)).map((u) => (
                 <button
                   key={u}
                   onClick={() => setUniversity(u)}

@@ -1,48 +1,19 @@
-// scripts/init-appwrite.ts
+// Creates the database tables and starter skills. Safe to run again.
 //
-// One-time Appwrite TablesDB initialization script.
-// Idempotent — safe to re-run. Skips resources that already exist.
+//   npm run setup:db      (reads .env.local)
 //
-// Usage:
-//   npx tsx scripts/init-appwrite.ts
-//
-// Required env (see env() helper — supports both WITH and WITHOUT
-// NEXT_PUBLIC_ prefix, plus legacy APPWRITE_URL fallback):
-//
-//   APPWRITE_ENDPOINT       (or NEXT_PUBLIC_APPWRITE_ENDPOINT or APPWRITE_URL)
-//   APPWRITE_PROJECT_ID     (or NEXT_PUBLIC_APPWRITE_PROJECT_ID)
-//   APPWRITE_DATABASE_ID    (or NEXT_PUBLIC_APPWRITE_DATABASE_ID)
-//   APPWRITE_API_KEY        (server-only, NO NEXT_PUBLIC_ prefix)
-//
-// Optional table ID overrides (defaults shown):
-//   APPWRITE_TABLE_USERS               = "users"
-//   APPWRITE_TABLE_USER_LINKS           = "userLinks"
-//   APPWRITE_TABLE_SKILLS               = "skills"
-//   APPWRITE_TABLE_USER_SKILLS          = "userSkills"
-//   APPWRITE_TABLE_PROJECTS             = "projects"
-//   APPWRITE_TABLE_PROJECT_MEMBERS      = "projectMembers"
-//   APPWRITE_TABLE_PROJECT_SKILL_NEEDS  = "projectSkillNeeds"
-//   APPWRITE_TABLE_APPLICATIONS         = "applications"
+// Never put keys in this file.
 
-import { Client, TablesDB, Permission, Role, TablesDBIndexType } from "node-appwrite";
+import { Client, TablesDB, TablesDBIndexType, ID, Query } from "node-appwrite";
 
 // =====================================================================
 // Helpers
 // =====================================================================
 
-function env(name: string, fallback?: string): string {
-  const key = name.replace(/^APPWRITE_/, "");
-  const val =
-    process.env[name] ??
-    process.env[`NEXT_PUBLIC_${name}`] ??
-    process.env[`NEXT_PUBLIC_APPWRITE_${key}`] ??
-    fallback;
-  if (!val) {
-    throw new Error(
-      `Missing required env: ${name} or NEXT_PUBLIC_${name}`,
-    );
-  }
-  return val;
+function env(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing ${name} in .env.local`);
+  return value;
 }
 
 let indent = 0;
@@ -394,12 +365,13 @@ function buildSchema(): TableSchema[] {
           size: 36,
           required: false,
         },
+        { type: "varchar", key: "needId", size: 36, required: false },
+        { type: "varchar", key: "note", size: 500, required: false },
         {
           type: "enum",
           key: "status",
           elements: ["pending", "accepted", "rejected"],
           required: true,
-          xdefault: "pending",
         },
       ],
       indexes: [
@@ -422,12 +394,9 @@ function buildSchema(): TableSchema[] {
 // Permissions
 // =====================================================================
 
-const AUTHED_PERMS = [
-  Permission.read(Role.users()),
-  Permission.create(Role.users()),
-  Permission.update(Role.users()),
-  Permission.delete(Role.users()),
-];
+// No client permissions: only the server (API key) can read or write rows.
+// The API routes check who is allowed to do what.
+const NO_CLIENT_ACCESS: string[] = [];
 
 // =====================================================================
 // Database helpers
@@ -484,17 +453,17 @@ async function ensureTable(
         databaseId,
         tableId: schema.tableId,
         name: schema.name,
-        permissions: AUTHED_PERMS,
+        permissions: NO_CLIENT_ACCESS,
         columns: columnDefs,
         indexes: indexDefs,
       });
       created("table with all columns and indexes");
       indent--;
       return;
-    } catch (err: any) {
+    } catch (err) {
       // If the inline creation fails (e.g. server version doesn't support it),
       // fall through to the sequential approach below.
-      log(`inline creation failed (${err?.message}), falling back…`);
+      log(`inline creation failed (${(err as Error).message}), falling back…`);
     }
   } else {
     ok();
@@ -510,17 +479,15 @@ async function ensureTable(
     await ensureIndex(tablesDB, databaseId, schema.tableId, idx);
   }
 
-  // Update table permissions if table already existed (never override on first creation)
+  // Lock down tables created by older versions of this script
   if (tableExists) {
-    try {
-      await tablesDB.updateTable({
-        databaseId,
-        tableId: schema.tableId,
-        permissions: AUTHED_PERMS,
-      });
-    } catch {
-      // Permissions update may fail if not allowed; skip
-    }
+    await tablesDB.updateTable({
+      databaseId,
+      tableId: schema.tableId,
+      name: schema.name,
+      permissions: NO_CLIENT_ACCESS,
+      rowSecurity: false,
+    });
   }
 
   indent--;
@@ -601,8 +568,8 @@ async function ensureColumn(
         break;
     }
     created(`column "${col.key}"`);
-  } catch (err: any) {
-    skipped(`column "${col.key}"`, err?.message ?? "unknown error");
+  } catch (err) {
+    skipped(`column "${col.key}"`, (err as Error).message ?? "unknown error");
   }
 }
 
@@ -626,11 +593,11 @@ async function ensureIndex(
       key: idx.key,
       type: idx.type,
       columns: idx.columns,
-      orders: (idx.orders ?? []) as any,
+      
     });
     created(`index "${idx.key}"`);
-  } catch (err: any) {
-    skipped(`index "${idx.key}"`, err?.message ?? "unknown error");
+  } catch (err) {
+    skipped(`index "${idx.key}"`, (err as Error).message ?? "unknown error");
   }
 }
 
@@ -638,8 +605,8 @@ async function ensureIndex(
 // Object converters for inline createTable columns/indexes
 // =====================================================================
 
-function toColumnObject(col: ColumnDef): Record<string, any> {
-  const base: Record<string, any> = {
+function toColumnObject(col: ColumnDef): Record<string, unknown> {
+  const base: Record<string, unknown> = {
     key: col.key,
     required: col.required,
   };
@@ -678,8 +645,8 @@ function toColumnObject(col: ColumnDef): Record<string, any> {
   return base;
 }
 
-function toIndexObject(idx: IndexDef): Record<string, any> {
-  const obj: Record<string, any> = {
+function toIndexObject(idx: IndexDef): Record<string, unknown> {
+  const obj: Record<string, unknown> = {
     key: idx.key,
     type: idx.type,
     attributes: idx.columns,
@@ -690,42 +657,46 @@ function toIndexObject(idx: IndexDef): Record<string, any> {
   return obj;
 }
 
+// Starter skills
+// =====================================================================
+
+const SKILLS: Record<string, string[]> = {
+  Frontend: ["React", "Next.js", "TypeScript", "HTML/CSS", "Tailwind"],
+  Backend: ["Node.js", "Python", "Java", "Go", "PostgreSQL"],
+  Design: ["Figma", "UI/UX"],
+  Data: ["Machine Learning", "Data Analysis"],
+  Mobile: ["Flutter", "React Native", "Swift", "Kotlin"],
+  DevOps: ["Docker", "AWS"],
+};
+
+async function seedSkills(tablesDB: TablesDB, databaseId: string, tableId: string) {
+  log("Adding starter skills…");
+  const existing = await tablesDB.listRows({ databaseId, tableId, queries: [Query.limit(500)] });
+  const have = new Set(existing.rows.map((r) => String((r as unknown as { name: string }).name).toLowerCase()));
+  for (const [category, names] of Object.entries(SKILLS)) {
+    for (const name of names) {
+      if (have.has(name.toLowerCase())) continue;
+      await tablesDB.createRow({ databaseId, tableId, rowId: ID.unique(), data: { name, category } });
+    }
+  }
+}
+
 // =====================================================================
 // Main
 // =====================================================================
 
 async function main() {
-  const endpoint = "https://sgp.cloud.appwrite.io/v1"
-  if (!endpoint) {
-    throw new Error(
-      "Missing APPWRITE_ENDPOINT (or NEXT_PUBLIC_APPWRITE_ENDPOINT or APPWRITE_URL)",
-    );
-  }
-
-  const projectId = "6a65ce25002e0e72de2e"
-  const apiKey ="standard_e48aa7cf5f96867b7922d2bccbcffe7e895d800dfcd6c328da06db5c74e6fc3ff943a1a44c2cc419853e79e3d18b35b97740099f8167003632e8f614c5ef8811086c1a767a0e8d71ad21457728e1cd49e6020cc681f1498cfb7e6f7a87d097fae437373df49e1ed6ad08bd0214e7672d02f9d4487ed38fb0a01d42944ddb0862"
-  const databaseId = "6a65d2b70018dc6e6a42"
-
-  console.log("── Appwrite Database Initialization ──");
-  console.log();
-
   const client = new Client()
-    .setEndpoint(endpoint)
-    .setProject(projectId)
-    .setKey(apiKey);
-
+    .setEndpoint(env("NEXT_PUBLIC_APPWRITE_URL"))
+    .setProject(env("NEXT_PUBLIC_APPWRITE_PROJECT_ID"))
+    .setKey(env("APPWRITE_API_KEY"));
+  const databaseId = env("NEXT_PUBLIC_APPWRITE_DATABASE_ID");
   const tablesDB = new TablesDB(client);
 
-  // 1. Database
   await ensureDatabase(tablesDB, databaseId);
-  console.log();
-
-  // 2. Tables
   const schema = buildSchema();
-  for (const table of schema) {
-    await ensureTable(tablesDB, databaseId, table);
-    console.log();
-  }
+  for (const table of schema) await ensureTable(tablesDB, databaseId, table);
+  await seedSkills(tablesDB, databaseId, schema.find((t) => t.name === "skills")!.tableId);
 
   console.log("✅ Done. Database is ready.");
 }

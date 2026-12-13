@@ -117,24 +117,8 @@ export interface ApplicationRow extends Models.Row {
   projectId: string; // FK -> projects.$id
   applicantId: string; // FK -> users.$id
   skillId: string | null; // FK -> skills.$id, nullable
+  needId: string | null; // FK -> projectSkillNeeds.$id
+  note: string | null;
   status: ApplicationStatus;
   // appliedAt: use $createdAt instead of a separate field
 }
-
-// ---------------------------------------------------------------------
-// Convenience: payload types for "create" calls (no Appwrite metadata yet)
-// ---------------------------------------------------------------------
-export type NewUser = Pick<UserRow, "name" | "email" | "department" | "university">;
-export type NewUserLink = Pick<UserLinkRow, "userId" | "platform" | "url">;
-export type NewSkill = Pick<SkillRow, "name" | "category">;
-export type NewUserSkill = Pick<UserSkillRow, "userId" | "skillId" | "proficiencyLevel">;
-export type NewProject = Pick<
-  ProjectRow,
-  "ownerId" | "ownerName" | "title" | "description" | "status" | "scale"
->;
-export type NewProjectMember = Pick<ProjectMemberRow, "projectId" | "userId" | "role">;
-export type NewProjectSkillNeed = Pick<
-  ProjectSkillNeedRow,
-  "projectId" | "skillId" | "roleTitle" | "spotsOpen"
->;
-export type NewApplication = Pick<ApplicationRow, "projectId" | "applicantId" | "skillId">;

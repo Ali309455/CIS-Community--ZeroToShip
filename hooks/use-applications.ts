@@ -11,7 +11,8 @@ async function fetchApplications(direction: "sent" | "received"): Promise<Applic
 
 async function applyToProject(data: {
   projectId: string;
-  skillId: string;
+  needId: string;
+  note: string;
 }): Promise<Application> {
   return apiClient<Application>("/api/applications", {
     method: "POST",
@@ -19,10 +20,10 @@ async function applyToProject(data: {
   });
 }
 
-async function updateApplicationStatus(id: string, status: "accepted" | "rejected", role?: string) {
+function updateApplicationStatus(id: string, status: "accepted" | "rejected") {
   return apiClient(`/api/applications/${id}`, {
     method: "PATCH",
-    body: JSON.stringify({ status, role }),
+    body: JSON.stringify({ status }),
   });
 }
 
@@ -53,11 +54,10 @@ export function useApply() {
 export function useAcceptApplication() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, role }: { id: string; role: string }) =>
-      updateApplicationStatus(id, "accepted", role),
+    mutationFn: (id: string) => updateApplicationStatus(id, "accepted"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.applications.received() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.users.me() });
     },
   });

@@ -6,7 +6,7 @@ import { PageHeader, FormField, PrimaryButton, inputCls, inputStyle } from "@/co
 import { useAuth } from "@/providers/auth-provider";
 import { useSkills } from "@/hooks/use-skills";
 import authService from "@/app/appwrite/auth";
-import dbservice from "@/app/appwrite/dbservice";
+import { apiClient } from "@/lib/api-client";
 import type { SkillDisplay, UserLink } from "@/lib/models";
 
 const LINK_PLATFORMS = ["GitHub", "LinkedIn", "Twitter", "Portfolio", "Website", "Other"];
@@ -19,12 +19,6 @@ const ICON_MAP: Record<string, string> = {
   Other: "globe",
 };
 const PROFICIENCY_LEVELS = ["learning", "comfortable", "strong"] as const;
-
-const proficiencyMap: Record<string, string> = {
-  learning: "beginner",
-  comfortable: "intermediate",
-  strong: "expert",
-};
 
 export default function Settings() {
   const { profile, refreshProfile } = useAuth();
@@ -80,56 +74,16 @@ export default function Settings() {
     if (!profile) return;
 
     try {
-      await authService.updateName(name);
-      await dbservice.updateUserProfile(profile.id, {
-        name,
-        email: profile.email,
-        department,
-        university,
+      await apiClient("/api/users/me", {
+        method: "PATCH",
+        body: JSON.stringify({ name, department, university, skills, links }),
       });
-
-      const existingSkills = (await dbservice.listUserSkills(profile.id))?.rows ?? [];
-      for (const s of existingSkills) {
-        await dbservice.removeUserSkill(s.$id);
-      }
-      for (const s of skills) {
-        if (!s.label) continue;
-        let skillRow = allSkills?.find((sk) => sk.name === s.label);
-        if (!skillRow) {
-          const created = await dbservice.createSkill({ name: s.label, category: "Other" });
-          if (created) skillRow = { id: created.$id, name: created.name, category: created.category };
-        }
-        if (skillRow) {
-          await dbservice.addUserSkill({
-            userId: profile.id,
-            skillId: skillRow.id,
-            proficiencyLevel: proficiencyMap[s.proficiency ?? "learning"] as "beginner" | "intermediate" | "expert",
-          });
-        }
-      }
-
-      const existingLinks = (await dbservice.listUserLinks(profile.id))?.rows ?? [];
-      for (const l of existingLinks) {
-        await dbservice.deleteUserLink(l.$id);
-      }
-      for (const link of links) {
-        if (link.url) {
-          const plat = link.platform.toLowerCase();
-          const platform = (["github", "linkedin", "portfolio", "twitter", "other"].includes(plat) ? plat : "other") as "linkedin" | "github" | "portfolio" | "twitter" | "other";
-          await dbservice.addUserLink({
-            userId: profile.id,
-            platform: ["github", "linkedin", "portfolio", "twitter", "other"].includes(platform)
-              ? platform : "other",
-            url: link.url,
-          });
-        }
-      }
-
+      await authService.updateName(name);
       await refreshProfile();
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
-    } catch {
-      alert("Failed to save settings. Please try again.");
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Failed to save settings. Please try again.");
     }
   };
 

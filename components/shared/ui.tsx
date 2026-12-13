@@ -100,7 +100,7 @@ export function ProjectCard({ project, dark }: ProjectCardProps) {
           </span>
         )}
         <span className="text-[10px]" style={{ fontFamily: "var(--font-mono)", color: sub }}>
-          @{project.owner}
+          by {project.ownerName}
         </span>
       </div>
     </Link>

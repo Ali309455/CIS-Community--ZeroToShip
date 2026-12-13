@@ -2,21 +2,11 @@
 
 // auth.ts
 //
-// Client-side only. Wraps Appwrite's Account API (email/password auth)
-// and keeps it in sync with the `users` table row that holds profile
-// fields (department, university, etc.) that Account itself doesn't
-// store.
-//
-// Pattern used: the `users` table row is created with rowId === the
-// Appwrite Auth account's $id, so a profile can always be fetched with
-// dbservice.getUserProfile(account.$id) — no separate "userId" column
-// needed on the users table itself.
+// Client-side only. Wraps Appwrite's Account API (sign-in, sessions, recovery).
 
 import { Account, Client, ID, OAuthProvider } from "appwrite";
 import type { Models } from "appwrite";
 import config from "../config/config";
-import dbservice from "./dbservice";
-import type { NewUser } from "../types";
 
 export class AuthService {
   client = new Client();
@@ -28,31 +18,19 @@ export class AuthService {
   }
 
   
-  //  * Creates the Appwrite Auth account AND the matching `users` profile row, then logs the user in immediately.
+  /** Creates the account and signs in. The profile row is created by the API. */
   async createAccount({
     email,
     password,
     name,
-    department,
-    university,
   }: {
     email: string;
     password: string;
     name: string;
-    department: string;
-    university: string;
-  }): Promise<Models.User<Models.Preferences> | false> {
+  }): Promise<boolean> {
     try {
-      const account = await this.account.create(ID.unique(), email, password, name);
-
-      // Immediately create the profile row, keyed by the same id.
-      const profile: NewUser = { name, email, department, university };
-      await dbservice.createUserProfile(account.$id, profile);
-
-      // Log them in right away so the session exists.
-      await this.login({ email, password });
-
-      return account;
+      await this.account.create(ID.unique(), email, password, name);
+      return Boolean(await this.login({ email, password }));
     } catch (error) {
       console.log("Create Account Error: ", error);
       return false;
@@ -190,7 +168,7 @@ export class AuthService {
    * session. Because this is a full-page redirect, it does not return a
    * value — the callback route handles session detection + profile init.
    */
-  loginWithGitHub(redirectUrl: string = window.location.origin + "/api/auth/callback"): void {
+  loginWithGitHub(redirectUrl: string = window.location.origin + "/auth/callback"): void {
     this.account.createOAuth2Session(
       OAuthProvider.Github,
       redirectUrl,
@@ -201,7 +179,7 @@ export class AuthService {
   /**
    * Initiates Google OAuth2 login.
    */
-  loginWithGoogle(redirectUrl: string = window.location.origin + "/api/auth/callback"): void {
+  loginWithGoogle(redirectUrl: string = window.location.origin + "/auth/callback"): void {
     this.account.createOAuth2Session(
       OAuthProvider.Google,
       redirectUrl,

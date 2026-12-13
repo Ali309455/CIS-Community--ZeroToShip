@@ -1,91 +1,134 @@
-import { getTables, databaseId, tableIds, Query } from "../client";
-import type {
-  UserRow,
-  UserLinkRow,
-  UserSkillRow,
-  SkillRow,
-  ProjectMemberRow,
-  ProjectRow,
-} from "@/app/types";
-import type { UserProfile, SkillDisplay, UserLink } from "@/lib/models";
+import { getTables, databaseId, tableIds, Query, ID, listAll, listIn, findRow } from "../client";
+import { HttpError, text } from "../http";
+import type { UserRow, UserLinkRow, UserSkillRow, SkillRow, ProjectMemberRow, ProjectRow } from "@/app/types";
+import type { UserProfile, UserLink } from "@/lib/models";
 
-function makeInitials(name: string): string {
-  return name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-}
+const PLATFORMS = ["linkedin", "github", "portfolio", "twitter", "other"];
+const TO_DB = { learning: "beginner", comfortable: "intermediate", strong: "expert" } as const;
+const FROM_DB = { beginner: "learning", intermediate: "comfortable", expert: "strong" } as const;
 
-export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+/** Creates the profile row the first time an account is seen. */
+export async function ensureProfile(account: { $id: string; name: string; email: string }) {
+  if (await findRow<UserRow>(tableIds.users, account.$id)) return;
   try {
-    const user = await getTables().getRow<UserRow>({
+    await getTables().createRow({
       databaseId,
       tableId: tableIds.users,
-      rowId: userId,
+      rowId: account.$id,
+      data: {
+        name: account.name || account.email.split("@")[0] || "Student",
+        email: account.email,
+        department: "",
+        university: "",
+      },
     });
-
-    const [userSkills, userLinks, memberships] = await Promise.all([
-      getTables().listRows<UserSkillRow>({
-        databaseId,
-        tableId: tableIds.userSkills,
-        queries: [Query.equal("userId", userId)],
-      }),
-      getTables().listRows<UserLinkRow>({
-        databaseId,
-        tableId: tableIds.userLinks,
-        queries: [Query.equal("userId", userId)],
-      }),
-      getTables().listRows<ProjectMemberRow>({
-        databaseId,
-        tableId: tableIds.projectMembers,
-        queries: [Query.equal("userId", userId)],
-      }),
-    ]);
-
-    const skillIds = [...new Set(userSkills.rows.map((us) => us.skillId))];
-    let skillsMap = new Map<string, string>();
-    if (skillIds.length > 0) {
-      const skillsResult = await getTables().listRows<SkillRow>({
-        databaseId,
-        tableId: tableIds.skills,
-        queries: [Query.equal("$id", skillIds)],
-      });
-      for (const s of skillsResult.rows) {
-        skillsMap.set(s.$id, s.name);
-      }
-    }
-
-    const skills: SkillDisplay[] = userSkills.rows.map((us) => ({
-      id: us.$id,
-      label: skillsMap.get(us.skillId) ?? us.skillId,
-      proficiency: us.proficiencyLevel === "expert"
-        ? "strong" as const
-        : us.proficiencyLevel === "intermediate"
-          ? "comfortable" as const
-          : "learning" as const,
-    }));
-
-    const links: UserLink[] = userLinks.rows.map((l) => ({
-      id: l.$id,
-      platform: l.platform.charAt(0).toUpperCase() + l.platform.slice(1),
-      url: l.url,
-      icon: l.platform === "github" ? "github"
-        : l.platform === "linkedin" ? "linkedin"
-        : l.platform === "twitter" ? "twitter"
-        : "globe",
-    }));
-
-    const projectIds = memberships.rows.map((m) => m.projectId);
-
-    return {
-      id: user.$id,
-      username: user.$id,
-      name: user.name,
-      email: user.email,
-      department: user.department,
-      university: user.university,
-      skills,
-      links,
-      projectIds,
-    };
-  } catch {
-    return null;
+  } catch (error) {
+    if ((error as { code?: number }).code !== 409) throw error; // created by a parallel request
   }
+}
+
+export async function getUserProfile(userId: string, includeEmail = false): Promise<UserProfile> {
+  const user = await findRow<UserRow>(tableIds.users, userId);
+  if (!user) throw new HttpError(404, "User not found");
+
+  const byUser = [Query.equal("userId", userId)];
+  const [userSkills, userLinks, memberships, owned] = await Promise.all([
+    listAll<UserSkillRow>(tableIds.userSkills, byUser),
+    listAll<UserLinkRow>(tableIds.userLinks, byUser),
+    listAll<ProjectMemberRow>(tableIds.projectMembers, byUser),
+    listAll<ProjectRow>(tableIds.projects, [Query.equal("ownerId", userId)]),
+  ]);
+  const skills = await listIn<SkillRow>(tableIds.skills, "$id", userSkills.map((s) => s.skillId));
+  const skillMap = new Map(skills.map((s) => [s.$id, s.name]));
+
+  return {
+    id: user.$id,
+    username: user.$id,
+    name: user.name,
+    email: includeEmail ? user.email : "",
+    department: user.department ?? "",
+    university: user.university ?? "",
+    skills: userSkills.map((s) => ({
+      id: s.$id,
+      label: skillMap.get(s.skillId) ?? "Other",
+      proficiency: FROM_DB[s.proficiencyLevel],
+    })),
+    links: userLinks.map((l): UserLink => ({
+      id: l.$id,
+      platform:
+        { github: "GitHub", linkedin: "LinkedIn", twitter: "Twitter", portfolio: "Portfolio", other: "Other" }[
+          l.platform
+        ] ?? "Other",
+      url: l.url,
+      icon: l.platform === "other" || l.platform === "portfolio" ? "globe" : l.platform,
+    })),
+    projectIds: [...new Set([...owned.map((p) => p.$id), ...memberships.map((m) => m.projectId)])],
+  };
+}
+
+async function replaceRows(tableId: string, userId: string, rows: Record<string, unknown>[]) {
+  const old = await listAll(tableId, [Query.equal("userId", userId)]);
+  for (const row of old) await getTables().deleteRow({ databaseId, tableId, rowId: row.$id });
+  for (const data of rows) {
+    await getTables().createRow({ databaseId, tableId, rowId: ID.unique(), data: { userId, ...data } });
+  }
+}
+
+/** Updates only the fields that are present. Everything is validated before any write. */
+export async function updateProfile(userId: string, body: Record<string, unknown>) {
+  const data: Record<string, string> = {};
+  if (body.name !== undefined) data.name = text(body.name, "Name", 128);
+  if (body.department !== undefined) data.department = text(body.department, "Department", 128, false);
+  if (body.university !== undefined) data.university = text(body.university, "University", 128, false);
+
+  let links: { platform: string; url: string }[] | null = null;
+  if (Array.isArray(body.links)) {
+    links = (body.links as Record<string, unknown>[])
+      .filter((l) => typeof l?.url === "string" && l.url.trim())
+      .slice(0, 10)
+      .map((l) => {
+        const url = text(l.url, "Link", 2000);
+        // Only web links: blocks javascript: URLs on public profiles.
+        if (!/^https?:\/\//i.test(url)) throw new HttpError(400, "Links must start with http:// or https://");
+        const platform = String(l.platform ?? "").toLowerCase();
+        return { platform: PLATFORMS.includes(platform) ? platform : "other", url };
+      });
+  }
+
+  let wanted: { name: string; level: string }[] | null = null;
+  if (Array.isArray(body.skills)) {
+    wanted = (body.skills as Record<string, unknown>[])
+      .filter((s) => typeof s?.label === "string" && s.label.trim())
+      .slice(0, 30)
+      .map((s) => ({
+        name: text(s.label, "Skill", 64),
+        level: TO_DB[s.proficiency as keyof typeof TO_DB] ?? "beginner",
+      }));
+  }
+
+  if (Object.keys(data).length) {
+    await getTables().updateRow({ databaseId, tableId: tableIds.users, rowId: userId, data });
+  }
+  if (links) await replaceRows(tableIds.userLinks, userId, links);
+  if (wanted) {
+    const all = await listAll<SkillRow>(tableIds.skills);
+    const ids = new Map(all.map((s) => [s.name.toLowerCase(), s.$id]));
+    const rows = new Map<string, { skillId: string; proficiencyLevel: string }>();
+    for (const s of wanted) {
+      let skillId = ids.get(s.name.toLowerCase());
+      if (!skillId) {
+        const created = await getTables().createRow({
+          databaseId,
+          tableId: tableIds.skills,
+          rowId: ID.unique(),
+          data: { name: s.name, category: "Other" },
+        });
+        skillId = created.$id;
+        ids.set(s.name.toLowerCase(), skillId);
+      }
+      rows.set(skillId, { skillId, proficiencyLevel: s.level });
+    }
+    await replaceRows(tableIds.userSkills, userId, [...rows.values()]);
+  }
+  return getUserProfile(userId, true);
 }

@@ -1,4 +1,5 @@
-import { getTables, databaseId, tableIds, Query } from "../client";
+import { getTables, databaseId, tableIds, Query, ID, listAll, listIn, findRow } from "../client";
+import { HttpError, text } from "../http";
 import type {
   ApplicationRow,
   ProjectRow,
@@ -9,262 +10,130 @@ import type {
 } from "@/app/types";
 import type { Application } from "@/lib/models";
 
-function makeInitials(name: string): string {
-  return name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+async function describe(apps: ApplicationRow[]): Promise<Application[]> {
+  if (apps.length === 0) return [];
+  const [projects, needs, skills, users] = await Promise.all([
+    listIn<ProjectRow>(tableIds.projects, "$id", apps.map((a) => a.projectId)),
+    listIn<ProjectSkillNeedRow>(tableIds.projectSkillNeeds, "projectId", apps.map((a) => a.projectId)),
+    listIn<SkillRow>(tableIds.skills, "$id", apps.map((a) => a.skillId ?? "")),
+    listIn<UserRow>(tableIds.users, "$id", apps.map((a) => a.applicantId)),
+  ]);
+  const projectMap = new Map(projects.map((p) => [p.$id, p]));
+  const skillMap = new Map(skills.map((s) => [s.$id, s.name]));
+  const userMap = new Map(users.map((u) => [u.$id, u]));
+
+  return apps.map((a) => ({
+    id: a.$id,
+    projectId: a.projectId,
+    projectTitle: projectMap.get(a.projectId)?.title ?? "Unknown project",
+    roleTitle: needs.find((n) => n.$id === a.needId)?.roleTitle ?? "",
+    skill: skillMap.get(a.skillId ?? "") ?? "",
+    status: a.status,
+    appliedAt: a.$createdAt,
+    note: a.note ?? "",
+    applicantName: userMap.get(a.applicantId)?.name ?? "Unknown",
+    applicantUsername: a.applicantId,
+  }));
 }
 
-export async function getSentApplications(applicantId: string): Promise<Application[]> {
-  const appResult = await getTables().listRows<ApplicationRow>({
-    databaseId,
-    tableId: tableIds.applications,
-    queries: [Query.equal("applicantId", applicantId)],
-  });
+export async function getSentApplications(applicantId: string) {
+  return describe(
+    await listAll<ApplicationRow>(tableIds.applications, [
+      Query.equal("applicantId", applicantId),
+      Query.orderDesc("$createdAt"),
+    ]),
+  );
+}
 
-  if (appResult.rows.length === 0) return [];
+export async function getReceivedApplications(ownerId: string) {
+  const owned = await listAll<ProjectRow>(tableIds.projects, [Query.equal("ownerId", ownerId)]);
+  return describe(await listIn<ApplicationRow>(tableIds.applications, "projectId", owned.map((p) => p.$id)));
+}
 
-  const projectIds = [...new Set(appResult.rows.map((a) => a.projectId))];
-  const skillIds = [...new Set(appResult.rows.map((a) => a.skillId).filter(Boolean))] as string[];
+export async function applyToProject(applicantId: string, body: Record<string, unknown>) {
+  const projectId = text(body.projectId, "Project", 36);
+  const needId = text(body.needId, "Role", 36);
+  const note = text(body.note, "Note", 500, false);
 
-  const [projectsResult, skillsResult] = await Promise.all([
-    getTables().listRows<ProjectRow>({
-      databaseId,
-      tableId: tableIds.projects,
-      queries: [Query.equal("$id", projectIds)],
-    }),
-    skillIds.length > 0
-      ? getTables().listRows<SkillRow>({
-          databaseId,
-          tableId: tableIds.skills,
-          queries: [Query.equal("$id", skillIds)],
-        })
-      : Promise.resolve({ rows: [] as SkillRow[] }),
+  const project = await findRow<ProjectRow>(tableIds.projects, projectId);
+  if (!project) throw new HttpError(404, "Project not found");
+  if (project.ownerId === applicantId) throw new HttpError(400, "You can't apply to your own project");
+  if (project.status === "completed") throw new HttpError(400, "This project is completed");
+
+  const need = await findRow<ProjectSkillNeedRow>(tableIds.projectSkillNeeds, needId);
+  if (!need || need.projectId !== projectId) throw new HttpError(404, "Role not found");
+  if (need.spotsOpen < 1) throw new HttpError(400, "This role is already filled");
+
+  const [members, previous] = await Promise.all([
+    listAll<ProjectMemberRow>(tableIds.projectMembers, [
+      Query.equal("projectId", projectId),
+      Query.equal("userId", applicantId),
+    ]),
+    listAll<ApplicationRow>(tableIds.applications, [
+      Query.equal("projectId", projectId),
+      Query.equal("applicantId", applicantId),
+    ]),
   ]);
-
-  const projectMap = new Map(projectsResult.rows.map((p) => [p.$id, p]));
-  const skillMap = new Map(skillsResult.rows.map((s) => [s.$id, s.name]));
-
-  const skillNeedIds = [...new Set(appResult.rows.map((a) => a.skillId).filter(Boolean))] as string[];
-  const skillNeedsMap = new Map<string, { roleTitle: string }>();
-
-  if (skillNeedIds.length > 0) {
-    const needsResult = await getTables().listRows<ProjectSkillNeedRow>({
-      databaseId,
-      tableId: tableIds.projectSkillNeeds,
-      queries: [Query.equal("skillId", skillNeedIds)],
-    });
-    for (const n of needsResult.rows) {
-      skillNeedsMap.set(n.$id, { roleTitle: n.roleTitle });
-    }
+  if (members.length) throw new HttpError(409, "You're already on this team");
+  if (previous.some((a) => a.status === "pending")) {
+    throw new HttpError(409, "You already have a pending application for this project");
   }
 
-  return appResult.rows.map((a) => {
-    const project = projectMap.get(a.projectId);
-    const skillName = a.skillId ? (skillMap.get(a.skillId) ?? a.skillId) : "";
-    return {
-      id: a.$id,
-      projectId: a.projectId,
-      projectTitle: project?.title ?? "Unknown Project",
-      roleTitle: "",
-      skill: skillName,
-      status: a.status,
-      appliedAt: a.$createdAt,
-    };
-  });
-}
-
-export async function getReceivedApplications(ownerId: string): Promise<Application[]> {
-  const ownedProjects = await getTables().listRows<ProjectRow>({
-    databaseId,
-    tableId: tableIds.projects,
-    queries: [Query.equal("ownerId", ownerId)],
-  });
-
-  if (ownedProjects.rows.length === 0) return [];
-
-  const projectIds = ownedProjects.rows.map((p) => p.$id);
-
-  const appResult = await getTables().listRows<ApplicationRow>({
-    databaseId,
-    tableId: tableIds.applications,
-    queries: [Query.equal("projectId", projectIds)],
-  });
-
-  if (appResult.rows.length === 0) return [];
-
-  const applicantIds = [...new Set(appResult.rows.map((a) => a.applicantId))];
-  const skillIds = [...new Set(appResult.rows.map((a) => a.skillId).filter(Boolean))] as string[];
-
-  const [usersResult, skillsResult, projectsResult, needsResult] = await Promise.all([
-    getTables().listRows<UserRow>({
-      databaseId,
-      tableId: tableIds.users,
-      queries: [Query.equal("$id", applicantIds)],
-    }),
-    skillIds.length > 0
-      ? getTables().listRows<SkillRow>({
-          databaseId,
-          tableId: tableIds.skills,
-          queries: [Query.equal("$id", skillIds)],
-        })
-      : Promise.resolve({ rows: [] as SkillRow[] }),
-    getTables().listRows<ProjectRow>({
-      databaseId,
-      tableId: tableIds.projects,
-      queries: [Query.equal("$id", projectIds)],
-    }),
-    getTables().listRows<ProjectSkillNeedRow>({
-      databaseId,
-      tableId: tableIds.projectSkillNeeds,
-      queries: [Query.equal("projectId", projectIds)],
-    }),
-  ]);
-
-  const userMap = new Map(usersResult.rows.map((u) => [u.$id, u]));
-  const skillMap = new Map(skillsResult.rows.map((s) => [s.$id, s.name]));
-  const projectMap = new Map(projectsResult.rows.map((p) => [p.$id, p]));
-
-  const needBySkillId = new Map<string, ProjectSkillNeedRow>();
-  for (const n of needsResult.rows) {
-    needBySkillId.set(n.skillId, n);
-  }
-
-  return appResult.rows.map((a) => {
-    const project = projectMap.get(a.projectId);
-    const applicant = userMap.get(a.applicantId);
-    const skillName = a.skillId ? (skillMap.get(a.skillId) ?? a.skillId) : "";
-    const need = a.skillId ? needBySkillId.get(a.skillId) : undefined;
-
-    return {
-      id: a.$id,
-      projectId: a.projectId,
-      projectTitle: project?.title ?? "Unknown Project",
-      roleTitle: need?.roleTitle ?? "",
-      skill: skillName,
-      status: a.status,
-      appliedAt: a.$createdAt,
-      applicantName: applicant?.name ?? "Unknown",
-      applicantUsername: a.applicantId,
-    };
-  });
-}
-
-export async function applyToProject(data: {
-  projectId: string;
-  applicantId: string;
-  skillId: string;
-}): Promise<Application> {
   const app = await getTables().createRow<ApplicationRow>({
     databaseId,
     tableId: tableIds.applications,
     rowId: ID.unique(),
-    data: {
-      projectId: data.projectId,
-      applicantId: data.applicantId,
-      skillId: data.skillId,
-      status: "pending",
-    },
+    data: { projectId, applicantId, needId, skillId: need.skillId, note, status: "pending" },
   });
-
-  const project = await getTables().getRow<ProjectRow>({
-    databaseId,
-    tableId: tableIds.projects,
-    rowId: data.projectId,
-  });
-
-  return {
-    id: app.$id,
-    projectId: app.projectId,
-    projectTitle: project?.title ?? "Unknown Project",
-    roleTitle: "",
-    skill: data.skillId,
-    status: "pending",
-    appliedAt: app.$createdAt,
-  };
+  return (await describe([app]))[0];
 }
 
-export async function acceptApplication(
-  applicationId: string,
-  role: string,
-): Promise<Application | null> {
-  const app = await getTables().getRow<ApplicationRow>({
+/** Accept or reject. Every check happens BEFORE anything is written. */
+export async function decideApplication(applicationId: string, userId: string, status: unknown) {
+  if (status !== "accepted" && status !== "rejected") throw new HttpError(400, "Invalid status");
+
+  const app = await findRow<ApplicationRow>(tableIds.applications, applicationId);
+  if (!app) throw new HttpError(404, "Application not found");
+  const project = await findRow<ProjectRow>(tableIds.projects, app.projectId);
+  if (!project || project.ownerId !== userId) {
+    throw new HttpError(403, "Only the project owner can do this");
+  }
+  if (app.status !== "pending") throw new HttpError(409, "This application was already decided");
+
+  if (status === "accepted") {
+    const need = app.needId
+      ? await findRow<ProjectSkillNeedRow>(tableIds.projectSkillNeeds, app.needId)
+      : null;
+    if (app.needId && (!need || need.spotsOpen < 1)) {
+      throw new HttpError(409, "There are no open spots left for this role");
+    }
+    const members = await listAll<ProjectMemberRow>(tableIds.projectMembers, [
+      Query.equal("projectId", app.projectId),
+      Query.equal("userId", app.applicantId),
+    ]);
+    if (!members.length) {
+      await getTables().createRow({
+        databaseId,
+        tableId: tableIds.projectMembers,
+        rowId: ID.unique(),
+        data: { projectId: app.projectId, userId: app.applicantId, role: need?.roleTitle ?? "Member" },
+      });
+      if (need) {
+        await getTables().updateRow({
+          databaseId,
+          tableId: tableIds.projectSkillNeeds,
+          rowId: need.$id,
+          data: { spotsOpen: need.spotsOpen - 1 },
+        });
+      }
+    }
+  }
+
+  const updated = await getTables().updateRow<ApplicationRow>({
     databaseId,
     tableId: tableIds.applications,
     rowId: applicationId,
+    data: { status },
   });
-
-  if (!app) return null;
-
-  await getTables().updateRow({
-    databaseId,
-    tableId: tableIds.applications,
-    rowId: applicationId,
-    data: { status: "accepted" },
-  });
-
-  await getTables().createRow<ProjectMemberRow>({
-    databaseId,
-    tableId: tableIds.projectMembers,
-    rowId: ID.unique(),
-    data: {
-      projectId: app.projectId,
-      userId: app.applicantId,
-      role,
-    },
-  });
-
-  const project = await getTables().getRow<ProjectRow>({
-    databaseId,
-    tableId: tableIds.projects,
-    rowId: app.projectId,
-  });
-
-  return {
-    id: app.$id,
-    projectId: app.projectId,
-    projectTitle: project?.title ?? "Unknown Project",
-    roleTitle: role,
-    skill: app.skillId ?? "",
-    status: "accepted",
-    appliedAt: app.$createdAt,
-  };
+  return (await describe([updated]))[0];
 }
-
-export async function rejectApplication(applicationId: string): Promise<Application | null> {
-  const app = await getTables().getRow<ApplicationRow>({
-    databaseId,
-    tableId: tableIds.applications,
-    rowId: applicationId,
-  });
-
-  if (!app) return null;
-
-  await getTables().updateRow({
-    databaseId,
-    tableId: tableIds.applications,
-    rowId: applicationId,
-    data: { status: "rejected" },
-  });
-
-  const project = await getTables().getRow<ProjectRow>({
-    databaseId,
-    tableId: tableIds.projects,
-    rowId: app.projectId,
-  });
-
-  return {
-    id: app.$id,
-    projectId: app.projectId,
-    projectTitle: project?.title ?? "Unknown Project",
-    roleTitle: "",
-    skill: app.skillId ?? "",
-    status: "rejected",
-    appliedAt: app.$createdAt,
-  };
-}
-
-const ID = {
-  unique: () =>
-    "id_" +
-    Date.now().toString(36) +
-    Math.random().toString(36).substring(2, 10),
-};

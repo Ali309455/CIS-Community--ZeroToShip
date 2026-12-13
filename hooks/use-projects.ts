@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { apiClient } from "@/lib/api-client";
 import type { Project } from "@/lib/models";
+import type { ProjectFormValues } from "@/components/projects/project-form";
 
 async function fetchProjects(params?: Record<string, string>): Promise<Project[]> {
   const search = params ? "?" + new URLSearchParams(params).toString() : "";
@@ -14,29 +15,12 @@ async function fetchProject(id: string): Promise<Project> {
   return apiClient<Project>(`/api/projects/${id}`, { skipAuth: true });
 }
 
-async function createProjectApi(data: {
-  title: string;
-  description: string;
-  status: string;
-  scale: string;
-  needs: { skillId: string; roleTitle: string; spotsOpen: number }[];
-}): Promise<Project> {
-  return apiClient<Project>("/api/projects", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
+function createProjectApi(data: ProjectFormValues): Promise<Project> {
+  return apiClient<Project>("/api/projects", { method: "POST", body: JSON.stringify(data) });
 }
 
-async function updateProjectApi(id: string, data: Partial<{
-  title: string;
-  description: string;
-  status: string;
-  scale: string;
-}>): Promise<Project> {
-  return apiClient<Project>(`/api/projects/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify(data),
-  });
+function updateProjectApi(id: string, data: ProjectFormValues): Promise<Project> {
+  return apiClient<Project>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify(data) });
 }
 
 export function useProjects(filters?: Record<string, string>) {
@@ -68,7 +52,7 @@ export function useCreateProject() {
 export function useUpdateProject(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: Parameters<typeof updateProjectApi>[1]) => updateProjectApi(id, data),
+    mutationFn: (data: ProjectFormValues) => updateProjectApi(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });

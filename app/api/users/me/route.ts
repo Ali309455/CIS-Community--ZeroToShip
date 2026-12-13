@@ -1,31 +1,19 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getUserProfile } from "@/server/services/profile.service";
-import { getUserIdFromRequest } from "@/app/appwrite/auth.server";
+import { NextRequest } from "next/server";
+import { ensureProfile, getUserProfile, updateProfile } from "@/server/services/profile.service";
+import { handle, readJson, requireUser } from "@/server/http";
 
 export async function GET(request: NextRequest) {
-  try {
-    const userId = await getUserIdFromRequest(request);
-    if (!userId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 },
-      );
-    }
+  return handle(async () => {
+    const account = await requireUser(request);
+    await ensureProfile(account);
+    return getUserProfile(account.$id, true);
+  });
+}
 
-    const profile = await getUserProfile(userId);
-    if (!profile) {
-      return NextResponse.json(
-        { error: "Profile not found" },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json(profile);
-  } catch (error) {
-    console.error("GET /api/users/me error:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch profile" },
-      { status: 500 },
-    );
-  }
+export async function PATCH(request: NextRequest) {
+  return handle(async () => {
+    const account = await requireUser(request);
+    await ensureProfile(account);
+    return updateProfile(account.$id, await readJson(request));
+  });
 }

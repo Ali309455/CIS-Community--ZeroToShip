@@ -1,26 +1,22 @@
-# Next.js starter kit with Appwrite
+# PeerBuild
 
-Kickstart your Next.js development with this ready-to-use starter project integrated with [Appwrite](https://www.appwrite.io)
+A campus project directory: students post side projects, list the skills they need, and others apply to join.
 
-## 🚀Getting started
+Built with Next.js, Appwrite and TanStack Query.
 
-###
-Clone the Project
-Clone this repository to your local machine using Git:
+## Setup
 
-`git clone https://github.com/appwrite/starter-for-nextjs`
+1. Create an [Appwrite](https://appwrite.io) project and add a **Web platform** for `localhost` (and your live domain).
+2. Create an API key with database read/write scopes (databases, tables, columns, indexes, rows).
+3. `cp env.local.example .env.local` and fill it in.
+4. `npm install`
+5. `npm run setup:db` creates the tables and starter skills. Run it again after pulling schema changes.
+6. `npm run dev` and open http://localhost:3000.
 
-## 🛠️ Development guid
-1. **Configure Appwrite**<br/>
-   Navigate to `.env` and update the values to match your Appwrite project credentials.
-2. **Customize as needed**<br/>
-   Modify the starter kit to suit your app's requirements. Adjust UI, features, or backend
-   integrations as per your needs.
-3. **Install dependencies**<br/>
-   Run `npm install` to install all dependencies.
-4. **Run the app**<br/>
-   Start the project by running `npm run dev`.
+Optional: enable Google and GitHub under Appwrite → Auth → Settings to use those buttons.
 
-## 💡 Additional notes
-- This starter project is designed to streamline your Next.js development with Appwrite.
-- Refer to the [Appwrite documentation](https://appwrite.io/docs) for detailed integration guidance.
+## How it fits together
+
+- The browser uses Appwrite only for sign-in.
+- All data goes through the API routes in `app/api`, which check the user and then use the secret key (`server/`).
+- Database tables have no browser permissions.

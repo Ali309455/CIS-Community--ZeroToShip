@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle, XCircle, Clock, Check, X } from "lucide-react";
 import { useSentApplications, useReceivedApplications, useAcceptApplication, useRejectApplication } from "@/hooks/use-applications";
+import { formatDate } from "@/lib/format";
 import type { AppStatus, Application } from "@/lib/models";
 
 const STATUS_ICON: Record<AppStatus, React.ReactNode> = {
@@ -50,11 +51,11 @@ function SentCard({ app }: { app: Application }) {
         </div>
         {app.note && (
           <p className="text-xs italic" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>
-            &ldquo;{app.note.slice(0, 80)}{app.note.length > 80 ? "&hellip;" : ""}&rdquo;
+            &ldquo;{app.note.slice(0, 80)}{app.note.length > 80 ? "…" : ""}&rdquo;
           </p>
         )}
         <p className="text-[10px] mt-2" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.35)" }}>
-          {app.appliedAt}
+          {formatDate(app.appliedAt)}
         </p>
       </div>
       <div
@@ -102,7 +103,7 @@ function ReceivedCard({
                 className="text-[10px] hover:opacity-60 transition-opacity"
                 style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.45)" }}
               >
-                @{app.applicantUsername}
+                View profile
               </Link>
             </div>
             {app.status !== "pending" && (
@@ -148,7 +149,7 @@ function ReceivedCard({
             </p>
           )}
           <p className="text-[10px]" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.35)" }}>
-            Applied {app.appliedAt}
+            Applied {formatDate(app.appliedAt)}
           </p>
         </div>
       </div>
@@ -182,11 +183,11 @@ export default function Applications() {
   const rejectMutation = useRejectApplication();
 
   const handleAccept = (id: string) => {
-    acceptMutation.mutate({ id, role: "Member" });
+    acceptMutation.mutate(id, { onError: (error) => alert(error.message) });
   };
 
   const handleReject = (id: string) => {
-    rejectMutation.mutate(id);
+    rejectMutation.mutate(id, { onError: (error) => alert(error.message) });
   };
 
   const sentPending = sentApplications?.filter((a) => a.status === "pending").length ?? 0;

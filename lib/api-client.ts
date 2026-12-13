@@ -1,4 +1,4 @@
-import { getJWT } from "./jwt";
+import { getToken } from "./auth-token";
 
 export class ApiError extends Error {
   constructor(
@@ -14,32 +14,20 @@ interface ApiClientOptions extends RequestInit {
   skipAuth?: boolean;
 }
 
-export async function apiClient<T = unknown>(
-  url: string,
-  options: ApiClientOptions = {},
-): Promise<T> {
+export async function apiClient<T = unknown>(url: string, options: ApiClientOptions = {}): Promise<T> {
   const { skipAuth = false, ...fetchOptions } = options;
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...Object.fromEntries(
-      new Headers(fetchOptions.headers).entries(),
-    ),
-  };
+  const headers = new Headers(fetchOptions.headers);
+  headers.set("Content-Type", "application/json");
 
   if (!skipAuth) {
-    const jwt = getJWT();
-    if (jwt) {
-      headers["Authorization"] = `Bearer ${jwt}`;
-    }
+    const jwt = await getToken();
+    if (jwt) headers.set("Authorization", `Bearer ${jwt}`);
   }
 
   const response = await fetch(url, { ...fetchOptions, headers });
-
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new ApiError(response.status, body.error ?? "Request failed");
   }
-
   return response.json();
 }

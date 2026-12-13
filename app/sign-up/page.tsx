@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Eye, EyeOff, ArrowRight, Check } from "lucide-react";
 import authService from "@/app/appwrite/auth";
-import { setJWT } from "@/lib/jwt";
+import { useAuth } from "@/providers/auth-provider";
+import { apiClient } from "@/lib/api-client";
 
 const GithubIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -56,6 +57,7 @@ export default function SignUp() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { refreshProfile } = useAuth();
 
   const strength = passwordStrength(password);
 
@@ -74,16 +76,10 @@ export default function SignUp() {
     if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
     setLoading(true);
     try {
-      const result = await authService.createAccount({
-        email,
-        password,
-        name,
-        department: "",
-        university,
-      });
+      const result = await authService.createAccount({ email, password, name });
       if (result) {
-        const jwt = await authService.createJWT();
-        if (jwt) setJWT(jwt);
+        await apiClient("/api/users/me", { method: "PATCH", body: JSON.stringify({ university }) });
+        await refreshProfile();
         router.push("/dashboard");
       } else {
         setError("Failed to create account. This email may already be registered.");

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import authService from "@/app/appwrite/auth";
-import { setJWT } from "@/lib/jwt";
+import { useAuth } from "@/providers/auth-provider";
 
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -43,6 +43,7 @@ export default function SignIn() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { refreshProfile } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,8 +53,7 @@ export default function SignIn() {
     try {
       const result = await authService.login({ email, password });
       if (result) {
-        const jwt = await authService.createJWT();
-        if (jwt) setJWT(jwt);
+        await refreshProfile();
         router.push("/dashboard");
       } else {
         setError("Invalid email or password.");
@@ -268,13 +268,13 @@ export default function SignIn() {
                 >
                   Password
                 </label>
-                <a
-                  href="#"
+                <Link
+                  href="/forgot-password"
                   className="text-xs transition-opacity hover:opacity-60"
                   style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}
                 >
                   Forgot password?
-                </a>
+                </Link>
               </div>
               <div className="relative">
                 <input
