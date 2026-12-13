@@ -12,7 +12,7 @@ export interface ProjectFormValues {
   description: string;
   status: ProjectStatus;
   scale: ProjectScale;
-  needs: { id?: string; skillId: string; roleTitle: string; spotsOpen: number }[];
+  needs: { id?: string; skill: string; roleTitle: string; spotsOpen: number }[];
 }
 
 const STATUS_OPTIONS: { value: ProjectStatus; label: string; desc: string }[] = [
@@ -82,15 +82,15 @@ export function ProjectForm({
     (project?.needs ?? []).map((n) => ({
       key: n.id,
       id: n.id as string | undefined,
-      skillId: n.skillId,
+      skill: n.skill,
       roleTitle: n.roleTitle,
       spotsOpen: n.spotsOpen,
     })),
   );
 
   const addNeed = () =>
-    setNeeds((prev) => [...prev, { key: String(Date.now()), id: undefined, skillId: "", roleTitle: "", spotsOpen: 1 }]);
-  const updateNeed = (key: string, patch: { skillId?: string; roleTitle?: string; spotsOpen?: number }) =>
+    setNeeds((prev) => [...prev, { key: String(Date.now()), id: undefined, skill: "", roleTitle: "", spotsOpen: 1 }]);
+  const updateNeed = (key: string, patch: { skill?: string; roleTitle?: string; spotsOpen?: number }) =>
     setNeeds((prev) => prev.map((n) => (n.key === key ? { ...n, ...patch } : n)));
 
   const submit = (e: React.FormEvent) => {
@@ -100,7 +100,7 @@ export function ProjectForm({
       description: description.trim(),
       status,
       scale,
-      needs: needs.map(({ id, skillId, roleTitle, spotsOpen }) => ({ id, skillId, roleTitle, spotsOpen })),
+      needs: needs.map(({ id, skill, roleTitle, spotsOpen }) => ({ id, skill, roleTitle, spotsOpen })),
     });
   };
 
@@ -140,18 +140,20 @@ export function ProjectForm({
           </button>
         </div>
 
+        <datalist id="skill-options">
+          {(skills ?? []).map((s) => (
+            <option key={s.id} value={s.name} />
+          ))}
+        </datalist>
+
         <div className="space-y-3">
           {needs.map((n) => (
             <div key={n.key} className="rounded-xl p-4 grid grid-cols-1 sm:grid-cols-[1fr_1fr_90px_auto] gap-3 items-end"
               style={{ background: "#fff", border: "1px solid var(--line)" }}>
               <FormField label="Skill">
-                <select aria-label="Skill" required value={n.skillId} onChange={(e) => updateNeed(n.key, { skillId: e.target.value })}
-                  className={inputCls} style={inputStyle}>
-                  <option value="">Select skill…</option>
-                  {(skills ?? []).map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
+                <input aria-label="Skill" required maxLength={64} value={n.skill} list="skill-options"
+                  placeholder="Pick or type, e.g. Svelte" onChange={(e) => updateNeed(n.key, { skill: e.target.value })}
+                  className={inputCls} style={inputStyle} />
               </FormField>
               <FormField label="Role title">
                 <input aria-label="Role title" required maxLength={64} value={n.roleTitle} placeholder="Frontend Engineer"
@@ -171,7 +173,7 @@ export function ProjectForm({
       </div>
 
       <div className="flex gap-3 pt-2">
-        <PrimaryButton type="submit" icon={null}>{pending ? "Saving…" : submitLabel}</PrimaryButton>
+        <PrimaryButton type="submit" icon={null} disabled={pending}>{pending ? "Saving…" : submitLabel}</PrimaryButton>
         <Link href={cancelHref} className="inline-flex items-center px-5 py-2.5 rounded-full text-sm font-medium"
           style={{ border: "1px solid var(--line)" }}>
           Cancel

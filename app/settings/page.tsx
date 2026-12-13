@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Plus, Trash2, Save } from "lucide-react";
 import { PageHeader, FormField, PrimaryButton, inputCls, inputStyle } from "@/components/shared/ui";
 import { useAuth } from "@/providers/auth-provider";
@@ -69,9 +69,14 @@ export default function Settings() {
     );
   };
 
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile) return;
+    if (!profile || savingRef.current) return; // a save is already running
+    savingRef.current = true;
+    setSaving(true);
 
     try {
       await apiClient("/api/users/me", {
@@ -84,6 +89,9 @@ export default function Settings() {
       setTimeout(() => setSaved(false), 3000);
     } catch (error) {
       alert(error instanceof Error ? error.message : "Failed to save settings. Please try again.");
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -227,8 +235,8 @@ export default function Settings() {
           </section>
 
           <div className="flex items-center gap-4 pt-2">
-            <PrimaryButton type="submit" icon={<Save size={14} />}>
-              Save changes
+            <PrimaryButton type="submit" icon={<Save size={14} />} disabled={saving}>
+              {saving ? "Saving…" : "Save changes"}
             </PrimaryButton>
             {saved && (
               <span

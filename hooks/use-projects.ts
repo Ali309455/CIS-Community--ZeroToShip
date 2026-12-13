@@ -43,6 +43,7 @@ export function useCreateProject() {
   return useMutation({
     mutationFn: createProjectApi,
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.skills.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
       queryClient.invalidateQueries({ queryKey: queryKeys.users.me() });
     },
@@ -54,6 +55,7 @@ export function useUpdateProject(id: string) {
   return useMutation({
     mutationFn: (data: ProjectFormValues) => updateProjectApi(id, data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.skills.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
     },

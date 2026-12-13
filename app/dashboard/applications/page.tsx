@@ -81,7 +81,9 @@ function ReceivedCard({
   app,
   onAccept,
   onReject,
+  busy,
 }: {
+  busy: boolean;
   app: Application;
   onAccept: (id: string) => void;
   onReject: (id: string) => void;
@@ -157,14 +159,16 @@ function ReceivedCard({
         <div className="flex gap-2 mt-4 pt-4" style={{ borderTop: "1px solid var(--line)" }}>
           <button
             onClick={() => onAccept(app.id)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-all hover:opacity-90"
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-60"
             style={{ background: "var(--growth)", color: "var(--paper)", fontFamily: "var(--font-body)" }}
           >
             <Check size={14} /> Accept
           </button>
           <button
             onClick={() => onReject(app.id)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all hover:opacity-70"
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all hover:opacity-70 disabled:opacity-60"
             style={{ border: "1px solid var(--alert)", color: "var(--alert)", fontFamily: "var(--font-body)" }}
           >
             <X size={14} /> Reject
@@ -284,7 +288,7 @@ export default function Applications() {
               </div>
             ) : (
               receivedApplications.map((app) => (
-                <ReceivedCard key={app.id} app={app} onAccept={handleAccept} onReject={handleReject} />
+                <ReceivedCard key={app.id} app={app} onAccept={handleAccept} onReject={handleReject} busy={acceptMutation.isPending || rejectMutation.isPending} />
               ))
             )}
           </div>

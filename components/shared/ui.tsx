@@ -198,18 +198,21 @@ export function PrimaryButton({
   type = "button",
   className = "",
   icon,
+  disabled,
 }: {
   children: React.ReactNode;
   onClick?: () => void;
   type?: "button" | "submit" | "reset";
   className?: string;
   icon?: React.ReactNode;
+  disabled?: boolean;
 }) {
   return (
     <button
       type={type}
       onClick={onClick}
-      className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold transition-all hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${className}`}
+      disabled={disabled}
+      className={`disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold transition-all hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${className}`}
       style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
     >
       {children}

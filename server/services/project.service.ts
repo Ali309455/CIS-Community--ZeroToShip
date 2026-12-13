@@ -3,6 +3,7 @@ import { HttpError, text } from "../http";
 import type { ProjectRow, ProjectMemberRow, ProjectSkillNeedRow, SkillRow, UserRow } from "@/app/types";
 import type { Project, TeamMember, SkillNeed } from "@/lib/models";
 import { initials } from "@/lib/format";
+import { skillIdsByName } from "./skill.service";
 
 const STATUSES = ["idea", "in_progress", "recruiting", "completed"];
 const SCALES = ["personal", "industry_level"];
@@ -88,7 +89,7 @@ export async function listProjects(filters: {
 
 interface NeedInput {
   id?: string;
-  skillId: string;
+  skill: string;
   roleTitle: string;
   spotsOpen: number;
 }
@@ -108,7 +109,7 @@ function parseProject(body: Record<string, unknown>) {
     }
     return {
       id: typeof n.id === "string" ? n.id : undefined,
-      skillId: text(n.skillId, "Skill", 36),
+      skill: text(n.skill, "Skill", 64),
       roleTitle: text(n.roleTitle, "Role title", 64),
       spotsOpen,
     };
@@ -125,7 +126,14 @@ function parseProject(body: Record<string, unknown>) {
   };
 }
 
-function createNeed(projectId: string, need: NeedInput) {
+async function resolveSkills(needs: NeedInput[]) {
+  const ids = await skillIdsByName(needs.map((n) => n.skill));
+  return needs.map(({ skill, ...need }) => ({ ...need, skillId: ids.get(skill.toLowerCase())! }));
+}
+
+type ResolvedNeed = Awaited<ReturnType<typeof resolveSkills>>[number];
+
+function createNeed(projectId: string, need: ResolvedNeed) {
   const { skillId, roleTitle, spotsOpen } = need;
   return getTables().createRow({
     databaseId,
@@ -136,7 +144,8 @@ function createNeed(projectId: string, need: NeedInput) {
 }
 
 export async function createProject(ownerId: string, ownerName: string, body: Record<string, unknown>) {
-  const { fields, needs } = parseProject(body);
+  const { fields, needs: input } = parseProject(body);
+  const needs = await resolveSkills(input);
   const project = await getTables().createRow<ProjectRow>({
     databaseId,
     tableId: tableIds.projects,
@@ -152,7 +161,8 @@ export async function updateProject(id: string, userId: string, body: Record<str
   if (!row) throw new HttpError(404, "Project not found");
   if (row.ownerId !== userId) throw new HttpError(403, "Only the project owner can edit");
 
-  const { fields, needs } = parseProject(body);
+  const { fields, needs: input } = parseProject(body);
+  const needs = await resolveSkills(input);
   await getTables().updateRow({ databaseId, tableId: tableIds.projects, rowId: id, data: fields });
 
   const existing = await listAll<ProjectSkillNeedRow>(tableIds.projectSkillNeeds, [Query.equal("projectId", id)]);

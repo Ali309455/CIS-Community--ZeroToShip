@@ -1,5 +1,6 @@
 import { getTables, databaseId, tableIds, Query, ID, listAll, listIn, findRow } from "../client";
 import { HttpError, text } from "../http";
+import { skillIdsByName } from "./skill.service";
 import type { UserRow, UserLinkRow, UserSkillRow, SkillRow, ProjectMemberRow, ProjectRow } from "@/app/types";
 import type { UserProfile, UserLink } from "@/lib/models";
 
@@ -111,21 +112,10 @@ export async function updateProfile(userId: string, body: Record<string, unknown
   }
   if (links) await replaceRows(tableIds.userLinks, userId, links);
   if (wanted) {
-    const all = await listAll<SkillRow>(tableIds.skills);
-    const ids = new Map(all.map((s) => [s.name.toLowerCase(), s.$id]));
+    const ids = await skillIdsByName(wanted.map((s) => s.name));
     const rows = new Map<string, { skillId: string; proficiencyLevel: string }>();
     for (const s of wanted) {
-      let skillId = ids.get(s.name.toLowerCase());
-      if (!skillId) {
-        const created = await getTables().createRow({
-          databaseId,
-          tableId: tableIds.skills,
-          rowId: ID.unique(),
-          data: { name: s.name, category: "Other" },
-        });
-        skillId = created.$id;
-        ids.set(s.name.toLowerCase(), skillId);
-      }
+      const skillId = ids.get(s.name.toLowerCase())!;
       rows.set(skillId, { skillId, proficiencyLevel: s.level });
     }
     await replaceRows(tableIds.userSkills, userId, [...rows.values()]);
