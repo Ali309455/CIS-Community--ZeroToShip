@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { Plus, Trash2, Save } from "lucide-react";
-import { PageHeader, FormField, PrimaryButton, inputCls, inputStyle } from "@/components/shared/ui";
+import { PageHeader, FormField, PrimaryButton, inputCls, inputStyle, Spinner } from "@/components/shared/ui";
 import { useAuth } from "@/providers/auth-provider";
 import { useSkills } from "@/hooks/use-skills";
 import authService from "@/app/appwrite/auth";
 import dbservice from "@/app/appwrite/dbservice";
-import type { SkillDisplay, UserLink } from "@/lib/models";
+import type { SkillDisplay, UserLink, UserProfile } from "@/lib/models";
 
 const LINK_PLATFORMS = ["GitHub", "LinkedIn", "Twitter", "Portfolio", "Website", "Other"];
 const ICON_MAP: Record<string, string> = {
@@ -27,7 +27,31 @@ const proficiencyMap: Record<string, string> = {
 };
 
 export default function Settings() {
-  const { profile, refreshProfile } = useAuth();
+  const { profile, loading: authLoading } = useAuth();
+
+  if (authLoading && !profile) {
+    return (
+      <main className="min-h-screen flex items-center justify-center px-6" style={{ background: "var(--paper)" }}>
+        <Spinner label="Loading profile&hellip;" />
+      </main>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <main className="min-h-screen flex items-center justify-center px-6" style={{ background: "var(--paper)" }}>
+        <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>
+          Sign in to view your settings.
+        </p>
+      </main>
+    );
+  }
+
+  return <SettingsForm profile={profile} />;
+}
+
+function SettingsForm({ profile }: { profile: UserProfile }) {
+  const { refreshProfile } = useAuth();
   const { data: allSkills } = useSkills();
 
   const [name, setName] = useState(profile?.name ?? "");
@@ -41,11 +65,11 @@ export default function Settings() {
   const [prevProfileKey, setPrevProfileKey] = useState(profileKey);
   if (profileKey && profileKey !== prevProfileKey) {
     setPrevProfileKey(profileKey);
-    setName(profile!.name);
-    setDepartment(profile!.department);
-    setUniversity(profile!.university);
-    setSkills(profile!.skills);
-    setLinks(profile!.links);
+    setName(profile.name);
+    setDepartment(profile.department);
+    setUniversity(profile.university);
+    setSkills(profile.skills);
+    setLinks(profile.links);
   }
 
   const addSkill = () => {
@@ -77,7 +101,6 @@ export default function Settings() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile) return;
 
     try {
       await authService.updateName(name);

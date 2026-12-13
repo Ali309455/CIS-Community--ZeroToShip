@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, ClipboardList, TrendingUp, Users, Send } from "lucide-react";
-import { ProjectCard, StaggerReveal, RevealItem } from "@/components/shared/ui";
+import { ProjectCard, ProjectGridSkeleton, StatCardSkeleton, Skeleton, StaggerReveal, RevealItem } from "@/components/shared/ui";
 import { useProjects } from "@/hooks/use-projects";
 import { useDashboardStats } from "@/hooks/use-dashboard";
 import { useAuth } from "@/providers/auth-provider";
@@ -18,9 +18,9 @@ const STATUS_FILTERS: { value: ProjectStatus | "all"; label: string }[] = [
 ];
 
 export default function Dashboard() {
-  const { profile } = useAuth();
-  const { data: stats } = useDashboardStats();
-  const { data: allProjects } = useProjects();
+  const { profile, loading: authLoading } = useAuth();
+  const { data: stats, isLoading: statsLoading } = useDashboardStats();
+  const { data: allProjects, isLoading: projectsLoading } = useProjects();
   const [feedTab, setFeedTab] = useState<"My University" | "All Universities">("My University");
   const [statusFilter, setStatusFilter] = useState<ProjectStatus | "all">("all");
 
@@ -40,13 +40,20 @@ export default function Dashboard() {
           <p className="text-[11px] tracking-[0.12em] uppercase mb-2" style={{ fontFamily: "var(--font-mono)", color: "var(--growth)" }}>
             Dashboard
           </p>
-          <h1 className="text-3xl sm:text-4xl font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-            Hey, {profile?.name.split(" ")[0] ?? "there"}.
-          </h1>
+          {authLoading ? (
+            <Skeleton className="h-9 sm:h-10 w-56" />
+          ) : (
+            <h1 className="text-3xl sm:text-4xl font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
+              Hey, {profile?.name.split(" ")[0] ?? "there"}.
+            </h1>
+          )}
         </div>
 
         <div className="grid grid-cols-3 gap-4 mb-10">
-          {[
+          {statsLoading ? (
+            [0, 1, 2].map((i) => <StatCardSkeleton key={i} />)
+          ) : (
+            [
             { label: "Active projects", value: stats?.activeProjects ?? 0, icon: TrendingUp, color: "var(--growth)" },
             { label: "Applications sent", value: stats?.applicationsSent ?? 0, icon: Send, color: "var(--signal)" },
             { label: "Applications received", value: stats?.applicationsReceived ?? 0, icon: Users, color: "var(--alert)" },
@@ -66,7 +73,8 @@ export default function Dashboard() {
                 {value}
               </p>
             </div>
-          ))}
+          ))
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-12">
@@ -100,7 +108,7 @@ export default function Dashboard() {
                 Review applications
               </p>
               <p className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.45)" }}>
-                {pendingReceived} pending to review
+                {statsLoading ? <Skeleton className="h-3 w-28 inline-block" /> : `${pendingReceived} pending to review`}
               </p>
             </div>
           </Link>
@@ -144,7 +152,9 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {feedProjects.length === 0 ? (
+        {projectsLoading ? (
+          <ProjectGridSkeleton count={6} />
+        ) : feedProjects.length === 0 ? (
           <div className="text-center py-20">
             <p className="text-xl font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
               No projects match this filter.

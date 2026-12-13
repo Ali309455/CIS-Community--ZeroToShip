@@ -19,6 +19,119 @@ export function StatusBadge({ status }: { status: ProjectStatus }) {
   );
 }
 
+export function Skeleton({ className = "", dark = false }: { className?: string; dark?: boolean }) {
+  return (
+    <div
+      className={`rounded-md ${dark ? "pb-shimmer-dark" : "pb-shimmer"} ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
+
+export function Spinner({ label, className = "" }: { label?: string; className?: string }) {
+  return (
+    <div className={`flex flex-col items-center gap-3 py-16 ${className}`} role="status" aria-live="polite">
+      <div
+        className="w-8 h-8 border-2 rounded-full animate-spin"
+        style={{ borderColor: "var(--signal)", borderTopColor: "transparent" }}
+      />
+      {label && (
+        <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>
+          {label}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function ProjectCardSkeleton({ dark = false }: { dark?: boolean }) {
+  return (
+    <div
+      className="rounded-xl p-5 flex flex-col gap-3"
+      style={{
+        background: dark ? "rgba(243,245,241,0.05)" : "var(--paper)",
+        border: `1px solid ${dark ? "rgba(243,245,241,0.1)" : "var(--line)"}`,
+      }}
+      aria-hidden="true"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <Skeleton dark={dark} className="h-4 w-2/3" />
+        <Skeleton dark={dark} className="h-5 w-16 rounded-full shrink-0" />
+      </div>
+      <Skeleton dark={dark} className="h-3 w-full" />
+      <Skeleton dark={dark} className="h-3 w-4/5" />
+      <div className="flex flex-wrap gap-1.5">
+        <Skeleton dark={dark} className="h-5 w-14 rounded-full" />
+        <Skeleton dark={dark} className="h-5 w-16 rounded-full" />
+        <Skeleton dark={dark} className="h-5 w-12 rounded-full" />
+      </div>
+      <div className="flex items-center justify-between pt-1">
+        <Skeleton dark={dark} className="h-3 w-20" />
+        <Skeleton dark={dark} className="h-3 w-12" />
+      </div>
+    </div>
+  );
+}
+
+export function ProjectGridSkeleton({
+  count = 6,
+  dark = false,
+  className = "",
+}: {
+  count?: number;
+  dark?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 ${className}`}
+      aria-busy="true"
+      aria-label="Loading projects"
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <ProjectCardSkeleton key={i} dark={dark} />
+      ))}
+    </div>
+  );
+}
+
+export function StatCardSkeleton() {
+  return (
+    <div
+      className="rounded-xl p-5 flex flex-col gap-2"
+      style={{ background: "#fff", border: "1px solid var(--line)" }}
+      aria-hidden="true"
+    >
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-3 w-28" />
+        <Skeleton className="h-4 w-4 rounded" />
+      </div>
+      <Skeleton className="h-8 w-16" />
+    </div>
+  );
+}
+
+export function CardSkeleton() {
+  return (
+    <div
+      className="rounded-xl p-5 flex flex-col gap-3"
+      style={{ background: "#fff", border: "1px solid var(--line)" }}
+      aria-hidden="true"
+    >
+      <Skeleton className="h-4 w-1/2" />
+      <Skeleton className="h-3 w-2/3" />
+      <div className="flex items-center justify-between pt-1">
+        <Skeleton className="h-6 w-20 rounded-full" />
+        <Skeleton className="h-3 w-16" />
+      </div>
+    </div>
+  );
+}
+
+export function SkillTagSkeleton() {
+  return <Skeleton className="h-6 w-20 rounded-full" />;
+}
+
 interface SkillTagProps {
   label: string;
   active?: boolean;

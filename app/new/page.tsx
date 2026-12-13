@@ -28,7 +28,7 @@ const SCALE_OPTIONS: { value: ProjectScale; label: string; desc: string }[] = [
 ];
 
 export default function NewProject() {
-  const { data: allSkills } = useSkills();
+  const { data: allSkills, isLoading: skillsLoading } = useSkills();
   const createProject = useCreateProject();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -261,6 +261,7 @@ export default function NewProject() {
                           style={{ ...inputStyle, appearance: "none" }}
                         >
                           <option value="">Select skill&#8230;</option>
+                          {skillsLoading && <option disabled>Loading skills&#8230;</option>}
                           {(allSkills ?? []).map((s) => (
                             <option key={s.id} value={s.name}>{s.name}</option>
                           ))}
