@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle, XCircle, Clock, Check, X } from "lucide-react";
 import { useSentApplications, useReceivedApplications, useAcceptApplication, useRejectApplication } from "@/hooks/use-applications";
 import { formatDate } from "@/lib/format";
+import { useWithdrawApplication } from "@/hooks/use-team";
 import type { AppStatus, Application } from "@/lib/models";
 
 const STATUS_ICON: Record<AppStatus, React.ReactNode> = {
@@ -20,6 +21,7 @@ const STATUS_COLOR: Record<AppStatus, string> = {
 };
 
 function SentCard({ app }: { app: Application }) {
+  const withdraw = useWithdrawApplication();
   return (
     <div
       className="rounded-xl p-5 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6"
@@ -73,6 +75,18 @@ function SentCard({ app }: { app: Application }) {
         {STATUS_ICON[app.status]}
         {app.status}
       </div>
+      {app.status === "pending" && (
+        <button
+          disabled={withdraw.isPending}
+          onClick={() => {
+            if (window.confirm(`Withdraw your application to "${app.projectTitle}"?`)) withdraw.mutate(app.id);
+          }}
+          className="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-full text-xs hover:opacity-70 disabled:opacity-60"
+          style={{ border: "1px solid var(--alert)", color: "var(--alert)" }}
+        >
+          {withdraw.isPending ? "Withdrawing…" : "Withdraw"}
+        </button>
+      )}
     </div>
   );
 }

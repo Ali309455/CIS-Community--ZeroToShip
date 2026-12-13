@@ -137,3 +137,11 @@ export async function decideApplication(applicationId: string, userId: string, s
   });
   return (await describe([updated]))[0];
 }
+
+export async function withdrawApplication(applicationId: string, userId: string) {
+  const app = await findRow<ApplicationRow>(tableIds.applications, applicationId);
+  if (!app) throw new HttpError(404, "Application not found");
+  if (app.applicantId !== userId) throw new HttpError(403, "This isn't your application");
+  if (app.status !== "pending") throw new HttpError(409, "Only pending applications can be withdrawn");
+  await getTables().deleteRow({ databaseId, tableId: tableIds.applications, rowId: applicationId });
+}

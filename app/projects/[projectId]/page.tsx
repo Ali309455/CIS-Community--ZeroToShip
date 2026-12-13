@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { AddCollaborator } from "@/components/projects/add-collaborator";
+import { useDeleteProject, useRemoveMember } from "@/hooks/use-team";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { X, ArrowRight, ChevronRight } from "lucide-react";
@@ -322,6 +324,8 @@ export default function ProjectDetail() {
   const { profile } = useAuth();
   const router = useRouter();
   const applyMutation = useApply();
+  const remove = useRemoveMember(params.projectId);
+  const deletion = useDeleteProject(params.projectId);
 
   const [applyOpen, setApplyOpen] = useState(false);
   const [preselectedNeedId, setPreselectedNeedId] = useState("");
@@ -413,6 +417,17 @@ export default function ProjectDetail() {
               >
                 Review applications
               </Link>
+              <button
+                disabled={deletion.isPending}
+                onClick={() => {
+                  if (!window.confirm(`Delete "${project.title}"? Its team and applications are removed too. This cannot be undone.`)) return;
+                  deletion.mutate(undefined, { onSuccess: () => router.push("/dashboard") });
+                }}
+                className="px-4 py-2 rounded-full text-sm font-medium hover:opacity-70 disabled:opacity-60"
+                style={{ border: "1px solid var(--alert)", color: "var(--alert)" }}
+              >
+                {deletion.isPending ? "Deleting…" : "Delete"}
+              </button>
             </div>
           )}
         </div>
@@ -492,9 +507,23 @@ export default function ProjectDetail() {
                     {m.role}
                   </p>
                 </div>
+                {m.userId !== project.owner && (isOwner || m.userId === profile?.id) && (
+                  <button
+                    disabled={remove.isPending}
+                    onClick={() => {
+                      const question = m.userId === profile?.id ? "Leave this team?" : `Remove ${m.name} from the team?`;
+                      if (window.confirm(question)) remove.mutate(m.userId);
+                    }}
+                    className="ml-auto px-3 py-1.5 rounded-full text-xs hover:opacity-70 disabled:opacity-60"
+                    style={{ border: "1px solid var(--alert)", color: "var(--alert)" }}
+                  >
+                    {m.userId === profile?.id ? "Leave team" : "Remove"}
+                  </button>
+                )}
               </div>
             ))}
           </div>
+          {isOwner && <AddCollaborator projectId={project.id} />}
         </section>
 
         {openNeeds.length > 0 && (

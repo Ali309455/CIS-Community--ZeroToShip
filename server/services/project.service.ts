@@ -188,3 +188,17 @@ export async function updateProject(id: string, userId: string, body: Record<str
   }
   return getProjectById(id);
 }
+
+/** Removes the project and everything attached to it. The project row goes last, so a failed run can be retried. */
+export async function deleteProject(id: string, userId: string) {
+  const row = await findRow<ProjectRow>(tableIds.projects, id);
+  if (!row) throw new HttpError(404, "Project not found");
+  if (row.ownerId !== userId) throw new HttpError(403, "Only the project owner can delete");
+
+  for (const tableId of [tableIds.applications, tableIds.projectMembers, tableIds.projectSkillNeeds]) {
+    for (const child of await listAll(tableId, [Query.equal("projectId", id)])) {
+      await getTables().deleteRow({ databaseId, tableId, rowId: child.$id });
+    }
+  }
+  await getTables().deleteRow({ databaseId, tableId: tableIds.projects, rowId: id });
+}
