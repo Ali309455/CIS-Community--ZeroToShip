@@ -87,7 +87,7 @@ export default function SignUp() {
         }
         router.push("/dashboard");
       } else {
-        setError("Failed to create account. This email may already be registered.");
+        setError(`Sign-up failed: ${authService.lastError || "unknown error"}`);
         setLoading(false);
       }
     } catch (e) {

@@ -11,6 +11,8 @@ import config from "../config/config";
 export class AuthService {
   client = new Client();
   account: Account;
+  /** Appwrite's reason for the last failed sign-up or sign-in. */
+  lastError = "";
 
   constructor() {
     this.client.setEndpoint(config.appwriteUrl).setProject(config.appwriteProjectId);
@@ -33,6 +35,7 @@ export class AuthService {
       return Boolean(await this.login({ email, password }));
     } catch (error) {
       console.log("Create Account Error: ", error);
+      this.lastError = (error as Error).message;
       return false;
     }
   }
@@ -44,12 +47,14 @@ export class AuthService {
     email: string;
     password: string;
   }): Promise<Models.Session | false> {
+    this.lastError = "";
     // Appwrite refuses a new session while an old one is still active.
     await this.account.deleteSession("current").catch(() => {});
     try {
       return await this.account.createEmailPasswordSession(email, password);
     } catch (error) {
       console.log("Login Error: ", error);
+      this.lastError = (error as Error).message;
       return false;
     }
   }

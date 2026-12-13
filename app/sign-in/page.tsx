@@ -61,7 +61,7 @@ export default function SignIn() {
         }
         router.push("/dashboard");
       } else {
-        setError("Invalid email or password.");
+        setError(`Sign-in failed: ${authService.lastError || "unknown error"}`);
         setLoading(false);
       }
     } catch {
