@@ -79,14 +79,19 @@ export default function SignUp() {
       const result = await authService.createAccount({ email, password, name });
       if (result) {
         await apiClient("/api/users/me", { method: "PATCH", body: JSON.stringify({ university }) });
-        await refreshProfile();
+        const problem = await refreshProfile();
+        if (problem) {
+          setError(problem);
+          setLoading(false);
+          return;
+        }
         router.push("/dashboard");
       } else {
         setError("Failed to create account. This email may already be registered.");
         setLoading(false);
       }
-    } catch {
-      setError("Something went wrong. Please try again.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
       setLoading(false);
     }
   };

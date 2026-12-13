@@ -44,6 +44,8 @@ export class AuthService {
     email: string;
     password: string;
   }): Promise<Models.Session | false> {
+    // Appwrite refuses a new session while an old one is still active.
+    await this.account.deleteSession("current").catch(() => {});
     try {
       return await this.account.createEmailPasswordSession(email, password);
     } catch (error) {

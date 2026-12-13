@@ -35,6 +35,8 @@ export async function handle(run: () => Promise<unknown>, status = 200) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
     console.error(error);
-    return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
+    // While developing, say what broke (e.g. a missing table or API key scope).
+    const detail = process.env.NODE_ENV === "development" && error instanceof Error ? `: ${error.message}` : "";
+    return NextResponse.json({ error: `Something went wrong${detail}` }, { status: 500 });
   }
 }

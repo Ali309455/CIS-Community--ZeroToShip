@@ -53,7 +53,12 @@ export default function SignIn() {
     try {
       const result = await authService.login({ email, password });
       if (result) {
-        await refreshProfile();
+        const problem = await refreshProfile();
+        if (problem) {
+          setError(problem);
+          setLoading(false);
+          return;
+        }
         router.push("/dashboard");
       } else {
         setError("Invalid email or password.");

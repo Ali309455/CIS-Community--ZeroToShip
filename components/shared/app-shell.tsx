@@ -124,12 +124,14 @@ const PROTECTED = [/^\/dashboard/, /^\/new$/, /^\/settings$/, /^\/projects\/[^/]
 
 /** Sends signed-out visitors to the sign-in page. The API enforces access on its own. */
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { profile, loading } = useAuth();
+  const { profile, loading, error } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && !profile) router.replace("/sign-in");
-  }, [loading, profile, router]);
+    if (!loading && !profile && !error) router.replace("/sign-in");
+  }, [loading, profile, error, router]);
+
+  if (!profile && error) return <main className="min-h-screen px-6 py-16 text-sm text-center">{error}</main>;
 
   if (!profile) return <main className="min-h-screen" />;
   return <>{children}</>;

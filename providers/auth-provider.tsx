@@ -11,8 +11,8 @@ interface AuthContextValue {
   profile: UserProfile | null;
   loading: boolean;
   error: string | null;
-  /** Call after sign-in, sign-up or saving the profile. */
-  refreshProfile: () => Promise<void>;
+  /** Call after sign-in, sign-up or saving the profile. Returns null, or why there is no profile. */
+  refreshProfile: () => Promise<string | null>;
   logout: () => Promise<void>;
 }
 
@@ -29,11 +29,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setError(null);
       clearToken();
       const account = await authService.getCurrentUser();
-      setProfile(account ? await apiClient<UserProfile>("/api/users/me") : null);
+      if (!account) {
+        setProfile(null);
+        return "Your browser did not keep the sign-in session. Allow cookies and check that localhost is added as a Web platform in Appwrite.";
+      }
+      setProfile(await apiClient<UserProfile>("/api/users/me"));
       await queryClient.invalidateQueries();
+      return null;
     } catch (e) {
       console.error("Auth refresh error:", e);
-      setError("Failed to load your profile");
+      const message = `Signed in, but your profile could not be loaded: ${e instanceof Error ? e.message : "unknown error"}`;
+      setError(message);
+      return message;
     } finally {
       setLoading(false);
     }
