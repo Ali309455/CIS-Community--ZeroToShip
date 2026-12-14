@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { ExternalLink, Globe } from "lucide-react";
-import { ProjectCard, StaggerReveal, RevealItem } from "@/components/shared/ui";
+import { ProjectCard, ProjectGridSkeleton, StaggerReveal, RevealItem } from "@/components/shared/ui";
 import { useUserProfile } from "@/hooks/use-profile";
 import { useProjects } from "@/hooks/use-projects";
 
@@ -45,7 +45,7 @@ export default function UserProfile() {
   const username = params.username ?? "";
 
   const { data: user, isLoading } = useUserProfile(username);
-  const { data: allProjects } = useProjects();
+  const { data: allProjects, isLoading: projectsLoading } = useProjects();
 
   const userProjects = allProjects?.filter((p) =>
     user?.projectIds?.includes(p.id) || p.team.some((m) => m.userId === username)
@@ -156,7 +156,9 @@ export default function UserProfile() {
               <p className="text-[11px] tracking-[0.1em] uppercase mb-6" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}>
                 Projects &mdash; {userProjects.length}
               </p>
-              {userProjects.length === 0 ? (
+              {projectsLoading ? (
+                <ProjectGridSkeleton count={2} />
+              ) : userProjects.length === 0 ? (
                 <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.45)" }}>
                   No projects yet.
                 </p>

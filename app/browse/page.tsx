@@ -3,7 +3,7 @@
 import { Suspense, useState, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, X } from "lucide-react";
-import { SkillTag, ProjectCard, StaggerReveal, RevealItem } from "@/components/shared/ui";
+import { SkillTag, ProjectCard, ProjectGridSkeleton, SkillTagSkeleton, Spinner, StaggerReveal, RevealItem } from "@/components/shared/ui";
 import { useProjects } from "@/hooks/use-projects";
 import { useSkills } from "@/hooks/use-skills";
 import { useAuth } from "@/providers/auth-provider";
@@ -11,7 +11,7 @@ import type { ProjectStatus } from "@/lib/models";
 
 export default function Browse() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center" style={{ background: "var(--paper)" }}><p className="text-sm" style={{ color: "rgba(22,33,62,0.5)" }}>Loading&hellip;</p></div>}>
+    <Suspense fallback={<main className="min-h-screen flex items-center justify-center" style={{ background: "var(--paper)" }}><Spinner label="Loading&hellip;" /></main>}>
       <BrowseContent />
     </Suspense>
   );
@@ -30,8 +30,8 @@ function BrowseContent() {
   const router = useRouter();
 
   const { profile } = useAuth();
-  const { data: allProjects } = useProjects();
-  const { data: allSkills } = useSkills();
+  const { data: allProjects, isLoading: projectsLoading } = useProjects();
+  const { data: allSkills, isLoading: skillsLoading } = useSkills();
 
   const POPULAR_SKILLS = allSkills?.slice(0, 15) ?? [];
 
@@ -137,9 +137,15 @@ function BrowseContent() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {POPULAR_SKILLS.map((s) => (
-              <SkillTag key={s.name} label={s.name} active={activeSkills.has(s.name)} onClick={() => toggleSkill(s.name)} />
-            ))}
+            {skillsLoading ? (
+              <div className="flex flex-wrap gap-2" aria-busy="true">
+                {Array.from({ length: 8 }).map((_, i) => <SkillTagSkeleton key={i} />)}
+              </div>
+            ) : (
+              POPULAR_SKILLS.map((s) => (
+                <SkillTag key={s.name} label={s.name} active={activeSkills.has(s.name)} onClick={() => toggleSkill(s.name)} />
+              ))
+            )}
           </div>
         </div>
       </div>
@@ -151,7 +157,7 @@ function BrowseContent() {
               Project Directory
             </h1>
             <p className="text-sm mt-1" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.45)", fontSize: 11 }}>
-              {filtered.length} PROJECT{filtered.length !== 1 ? "S" : ""}
+              {projectsLoading ? "LOADING PROJECTS&hellip;" : `${filtered.length} PROJECT${filtered.length !== 1 ? "S" : ""}`}
             </p>
           </div>
           {activeSkills.size > 0 && (
@@ -166,7 +172,9 @@ function BrowseContent() {
           )}
         </div>
 
-        {filtered.length === 0 ? (
+        {projectsLoading ? (
+          <ProjectGridSkeleton count={6} />
+        ) : filtered.length === 0 ? (
           <div className="text-center py-24">
             <p className="text-2xl mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
               No projects match these filters.

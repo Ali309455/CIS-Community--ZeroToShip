@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowRight, Layers, Tag, Users, Menu, X } from "lucide-react";
-import { StatusBadge, SkillTag, ProjectCard, StaggerReveal, RevealItem } from "@/components/shared/ui";
+import { StatusBadge, SkillTag, ProjectCard, ProjectGridSkeleton, ProjectCardSkeleton, SkillTagSkeleton, StaggerReveal, RevealItem } from "@/components/shared/ui";
 import { useProjects } from "@/hooks/use-projects";
 import { useSkills } from "@/hooks/use-skills";
 
@@ -80,9 +80,9 @@ function LandingNav() {
 }
 
 export default function Landing() {
-  const { data: recruitingProjects } = useProjects({ status: "recruiting" });
-  const { data: allProjects } = useProjects();
-  const { data: allSkills } = useSkills();
+  const { data: recruitingProjects, isLoading: recruitingLoading } = useProjects({ status: "recruiting" });
+  const { data: allProjects, isLoading: allLoading } = useProjects();
+  const { data: allSkills, isLoading: skillsLoading } = useSkills();
 
   const LIVE = recruitingProjects?.slice(0, 3) ?? [];
   const popularSkills = allSkills?.slice(0, 15) ?? [];
@@ -148,47 +148,53 @@ export default function Landing() {
             transition={{ duration: 0.6, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="mt-20"
           >
-            <p className="text-[10px] tracking-[0.12em] uppercase mb-4" style={{ fontFamily: "var(--font-mono)", color: "rgba(243,245,241,0.35)" }}>
-              Recruiting now
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {LIVE.map((p, i) => (
-                <motion.div
-                  key={p.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.45 + i * 0.08 }}
-                >
-                  <Link
-                    href={`/projects/${p.id}`}
-                    className="block rounded-xl p-4 transition-all hover:-translate-y-0.5"
-                    style={{ background: "rgba(243,245,241,0.06)", border: "1px solid rgba(243,245,241,0.1)" }}
-                  >
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <h3 className="font-semibold text-sm" style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}>
-                        {p.title}
-                      </h3>
-                      <StatusBadge status={p.status} />
-                    </div>
-                    <p className="text-xs mb-3 leading-relaxed" style={{ color: "rgba(243,245,241,0.45)", fontFamily: "var(--font-body)" }}>
-                      {p.description.slice(0, 90)}…
-                    </p>
-                    <div className="flex flex-wrap gap-1.5 mb-3">
-                      {p.skills.slice(0, 3).map((s) => (
-                        <span key={s} className="text-[10px] tracking-[0.04em] px-2 py-0.5 rounded"
-                          style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--growth)", color: "var(--growth)" }}>
-                          {s.toUpperCase()}
-                        </span>
-                      ))}
-                    </div>
-                    <p className="text-[11px]" style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}>
-                      {p.spotsOpen} spot{p.spotsOpen !== 1 ? "s" : ""} open
-                    </p>
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
+<p className="text-[10px] tracking-[0.12em] uppercase mb-4" style={{ fontFamily: "var(--font-mono)", color: "rgba(243,245,241,0.35)" }}>
+                Recruiting now
+              </p>
+              {recruitingLoading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-busy="true">
+                  {[0, 1, 2].map((i) => <ProjectCardSkeleton key={i} dark />)}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {LIVE.map((p, i) => (
+                    <motion.div
+                      key={p.id}
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.4, delay: 0.45 + i * 0.08 }}
+                    >
+                      <Link
+                        href={`/projects/${p.id}`}
+                        className="block rounded-xl p-4 transition-all hover:-translate-y-0.5"
+                        style={{ background: "rgba(243,245,241,0.06)", border: "1px solid rgba(243,245,241,0.1)" }}
+                      >
+                        <div className="flex items-start justify-between gap-2 mb-2">
+                          <h3 className="font-semibold text-sm" style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}>
+                            {p.title}
+                          </h3>
+                          <StatusBadge status={p.status} />
+                        </div>
+                        <p className="text-xs mb-3 leading-relaxed" style={{ color: "rgba(243,245,241,0.45)", fontFamily: "var(--font-body)" }}>
+                          {p.description.slice(0, 90)}…
+                        </p>
+                        <div className="flex flex-wrap gap-1.5 mb-3">
+                          {p.skills.slice(0, 3).map((s) => (
+                            <span key={s} className="text-[10px] tracking-[0.04em] px-2 py-0.5 rounded"
+                              style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--growth)", color: "var(--growth)" }}>
+                              {s.toUpperCase()}
+                            </span>
+                          ))}
+                        </div>
+                        <p className="text-[11px]" style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}>
+                          {p.spotsOpen} spot{p.spotsOpen !== 1 ? "s" : ""} open
+                        </p>
+                      </Link>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </motion.div>
         </div>
       </section>
 
@@ -238,9 +244,15 @@ export default function Landing() {
             </RevealItem>
             <RevealItem>
               <div className="flex flex-wrap gap-2.5 mb-10">
-                {popularSkills.map((s) => (
-                  <SkillTag key={s.name} label={s.name} linkTo={`/browse?skill=${encodeURIComponent(s.name)}`} />
-                ))}
+                {skillsLoading ? (
+                  <div className="flex flex-wrap gap-2.5" aria-busy="true">
+                    {Array.from({ length: 8 }).map((_, i) => <SkillTagSkeleton key={i} />)}
+                  </div>
+                ) : (
+                  popularSkills.map((s) => (
+                    <SkillTag key={s.name} label={s.name} linkTo={`/browse?skill=${encodeURIComponent(s.name)}`} />
+                  ))
+                )}
               </div>
             </RevealItem>
             <RevealItem>
@@ -269,9 +281,13 @@ export default function Landing() {
             </RevealItem>
           </StaggerReveal>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {discoverProjects.map((p) => (
-              <ProjectCard key={p.id} project={p} dark />
-            ))}
+            {allLoading ? (
+              <ProjectGridSkeleton count={6} dark className="sm:grid-cols-2" />
+            ) : (
+              discoverProjects.map((p) => (
+                <ProjectCard key={p.id} project={p} dark />
+              ))
+            )}
           </div>
           <div className="mt-10 text-center">
             <Link

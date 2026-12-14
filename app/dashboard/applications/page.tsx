@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle, XCircle, Clock, Check, X } from "lucide-react";
+import { CardSkeleton } from "@/components/shared/ui";
 import { useSentApplications, useReceivedApplications, useAcceptApplication, useRejectApplication } from "@/hooks/use-applications";
 import { formatDate } from "@/lib/format";
 import { useWithdrawApplication } from "@/hooks/use-team";
@@ -195,8 +196,8 @@ function ReceivedCard({
 
 export default function Applications() {
   const [tab, setTab] = useState<"sent" | "received">("sent");
-  const { data: sentApplications } = useSentApplications();
-  const { data: receivedApplications } = useReceivedApplications();
+  const { data: sentApplications, isLoading: sentLoading } = useSentApplications();
+  const { data: receivedApplications, isLoading: receivedLoading } = useReceivedApplications();
   const acceptMutation = useAcceptApplication();
   const rejectMutation = useRejectApplication();
 
@@ -269,7 +270,11 @@ export default function Applications() {
 
         {tab === "sent" ? (
           <div className="space-y-3">
-            {!sentApplications || sentApplications.length === 0 ? (
+            {sentLoading ? (
+              <div className="space-y-3" aria-busy="true">
+                {[0, 1, 2].map((i) => <CardSkeleton key={i} />)}
+              </div>
+            ) : !sentApplications || sentApplications.length === 0 ? (
               <div className="text-center py-16">
                 <p className="text-lg font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                   No applications yet
@@ -291,7 +296,11 @@ export default function Applications() {
           </div>
         ) : (
           <div className="space-y-3">
-            {!receivedApplications || receivedApplications.length === 0 ? (
+            {receivedLoading ? (
+              <div className="space-y-3" aria-busy="true">
+                {[0, 1, 2].map((i) => <CardSkeleton key={i} />)}
+              </div>
+            ) : !receivedApplications || receivedApplications.length === 0 ? (
               <div className="text-center py-16">
                 <p className="text-lg font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                   No applications received

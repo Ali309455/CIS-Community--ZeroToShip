@@ -5,11 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Menu, X, LogOut } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
+import { Skeleton } from "@/components/shared/ui";
 
 function Nav() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { profile, logout } = useAuth();
+  const { profile, loading: authLoading, logout } = useAuth();
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 8);
@@ -40,21 +41,25 @@ function Nav() {
 
         <div className="hidden md:flex items-center gap-6">
           <Link href="/browse" className={linkCls} style={{ color: "var(--ink)" }}>Browse</Link>
-          {profile && (
+          {!authLoading && profile && (
             <>
               <Link href="/dashboard" className={linkCls} style={{ color: "var(--ink)" }}>Dashboard</Link>
               <Link href="/new" className={linkCls} style={{ color: "var(--ink)" }}>Post Project</Link>
               <Link href={`/u/${profile.id}`} className={linkCls} style={{ color: "var(--ink)" }}>Profile</Link>
             </>
           )}
-          <Link
-            href={profile ? "/settings" : "/sign-in"}
-            className="text-sm font-medium px-4 py-1.5 rounded-full transition-all hover:opacity-90 focus-visible:outline"
-            style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
-          >
-            {profile ? "Settings" : "Sign In"}
-          </Link>
-          {profile && (
+          {authLoading ? (
+            <Skeleton className="h-8 w-20 rounded-full" />
+          ) : (
+            <Link
+              href={profile ? "/settings" : "/sign-in"}
+              className="text-sm font-medium px-4 py-1.5 rounded-full transition-all hover:opacity-90 focus-visible:outline"
+              style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
+            >
+              {profile ? "Settings" : "Sign In"}
+            </Link>
+          )}
+          {!authLoading && profile && (
             <button
               onClick={() => logout()}
               className="text-sm font-medium transition-opacity hover:opacity-60 focus-visible:outline"
@@ -73,22 +78,31 @@ function Nav() {
 
       {open && (
         <div className="md:hidden px-6 py-4 flex flex-col gap-3 border-t" style={{ background: "var(--paper)", borderColor: "var(--line)" }}>
-          {[
-            { to: "/browse", label: "Browse" },
-            ...(profile ? [
-              { to: "/dashboard", label: "Dashboard" },
-              { to: "/new", label: "Post Project" },
-              { to: `/u/${profile.id}`, label: "Profile" },
-              { to: "/settings", label: "Settings" },
-            ] : [
-              { to: "/sign-in", label: "Sign In" },
-            ]),
-          ].map(({ to, label }) => (
-            <Link key={to} href={to} onClick={() => setOpen(false)} className="text-sm font-medium py-1" style={{ color: "var(--ink)" }}>
-              {label}
-            </Link>
-          ))}
-          {profile && (
+          {authLoading ? (
+            <>
+              <Link href="/browse" onClick={() => setOpen(false)} className="text-sm font-medium py-1" style={{ color: "var(--ink)" }}>
+                Browse
+              </Link>
+              <Skeleton className="h-8 w-24 rounded-full" />
+            </>
+          ) : (
+            [
+              { to: "/browse", label: "Browse" },
+              ...(profile ? [
+                { to: "/dashboard", label: "Dashboard" },
+                { to: "/new", label: "Post Project" },
+                { to: `/u/${profile.id}`, label: "Profile" },
+                { to: "/settings", label: "Settings" },
+              ] : [
+                { to: "/sign-in", label: "Sign In" },
+              ]),
+            ].map(({ to, label }) => (
+              <Link key={to} href={to} onClick={() => setOpen(false)} className="text-sm font-medium py-1" style={{ color: "var(--ink)" }}>
+                {label}
+              </Link>
+            ))
+          )}
+          {!authLoading && profile && (
             <button onClick={() => { logout(); setOpen(false); }} className="text-sm font-medium py-1 text-left" style={{ color: "var(--alert)" }}>
               Sign Out
             </button>
