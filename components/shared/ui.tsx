@@ -22,8 +22,9 @@ export function StatusBadge({ status }: { status: ProjectStatus }) {
 
 export function Skeleton({ className = "", dark = false }: { className?: string; dark?: boolean }) {
   return (
-    <div
-      className={`rounded-md ${dark ? "pb-shimmer-dark" : "pb-shimmer"} ${className}`}
+    // A span, so it is valid inside paragraphs and links as well as layout blocks.
+    <span
+      className={`rounded-md ${className.includes("inline-block") ? "" : "block"} ${dark ? "pb-shimmer-dark" : "pb-shimmer"} ${className}`}
       aria-hidden="true"
     />
   );
