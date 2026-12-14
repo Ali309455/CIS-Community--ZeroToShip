@@ -57,7 +57,7 @@ export default function SignIn() {
     }
   };
 
-  const inputBase = "pb-control w-full px-3 h-11 rounded-lg text-sm";
+  const inputBase = "pb-control w-full px-3 h-11 rounded-sm text-sm";
   const inputStyle = {};
 
   return (
@@ -68,22 +68,22 @@ export default function SignIn() {
           >
             Welcome back
           </h1>
-          <p className="text-sm mb-8" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
+          <p className="text-sm mb-8" style={{ fontFamily: "var(--font-body)", color: "var(--muted-foreground)" }}>
             Sign in to your PeerBuild account
           </p>
 
           <div className="grid grid-cols-2 gap-3 mb-6">
             <button
               onClick={() => authService.loginWithGoogle()}
-              className="flex items-center justify-center gap-2.5 py-3 rounded-lg text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline focus-visible:outline-2"
-              style={{ borderColor: "var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)", background: "#fff" }}
+              className="flex items-center justify-center gap-2.5 py-3 rounded-sm text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline focus-visible:outline-2"
+              style={{ borderColor: "var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)", background: "var(--surface)" }}
             >
               <GoogleIcon /> Google
             </button>
             <button
               onClick={() => authService.loginWithGitHub()}
-              className="flex items-center justify-center gap-2.5 py-3 rounded-lg text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline focus-visible:outline-2"
-              style={{ borderColor: "var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)", background: "#fff" }}
+              className="flex items-center justify-center gap-2.5 py-3 rounded-sm text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline focus-visible:outline-2"
+              style={{ borderColor: "var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)", background: "var(--surface)" }}
             >
               <GithubIcon /> GitHub
             </button>
@@ -91,7 +91,7 @@ export default function SignIn() {
 
           <div className="flex items-center gap-3 mb-6">
             <div className="flex-1 h-px" style={{ background: "var(--line)" }} />
-            <span className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
+            <span className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "var(--muted-foreground)" }}>
               or continue with email
             </span>
             <div className="flex-1 h-px" style={{ background: "var(--line)" }} />
@@ -99,7 +99,7 @@ export default function SignIn() {
 
           {error && (
             <div
-              className="rounded-lg px-4 py-3 mb-5 text-sm"
+              className="rounded-sm px-4 py-3 mb-5 text-sm"
               style={{ background: "rgba(196,55,47,0.1)", border: "1px solid rgba(196,55,47,0.3)", color: "var(--alert)", fontFamily: "var(--font-body)" }}
             >
               {error}
@@ -137,7 +137,7 @@ export default function SignIn() {
                 <Link
                   href="/forgot-password"
                   className="text-xs transition-opacity hover:opacity-60"
-                  style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}
+                  style={{ fontFamily: "var(--font-body)", color: "var(--muted-foreground)" }}
                 >
                   Forgot password?
                 </Link>
@@ -157,7 +157,7 @@ export default function SignIn() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded transition-opacity hover:opacity-60"
-                  style={{ color: "rgba(0,32,72,0.64)" }}
+                  style={{ color: "var(--muted-foreground)" }}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -168,8 +168,8 @@ export default function SignIn() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-3.5 rounded-lg text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60 focus-visible:outline focus-visible:outline-2"
-              style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
+              className="w-full flex items-center justify-center gap-2 py-3.5 rounded-sm text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60 focus-visible:outline focus-visible:outline-2"
+              style={{ background: "var(--signal)", color: "var(--on-signal)", fontFamily: "var(--font-body)" }}
             >
               {loading ? (
                 <span className="flex items-center gap-2">
@@ -185,7 +185,7 @@ export default function SignIn() {
             </button>
           </form>
 
-          <p className="text-sm text-center mt-8" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
+          <p className="text-sm text-center mt-8" style={{ fontFamily: "var(--font-body)", color: "var(--muted-foreground)" }}>
             No account yet?{" "}
             <Link href="/sign-up" className="font-semibold transition-opacity hover:opacity-60" style={{ color: "var(--ink)" }}>
               Create one free

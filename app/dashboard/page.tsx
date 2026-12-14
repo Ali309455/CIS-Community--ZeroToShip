@@ -1,175 +1,113 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { Plus, ClipboardList, TrendingUp, Users, Send } from "lucide-react";
-import { ProjectCard, ProjectGridSkeleton, StatCardSkeleton, Skeleton, StaggerReveal, RevealItem } from "@/components/shared/ui";
+import { toast } from "sonner";
+import { ProjectCard, ProjectGridSkeleton, Skeleton } from "@/components/shared/ui";
 import { useProjects } from "@/hooks/use-projects";
-import { useDashboardStats } from "@/hooks/use-dashboard";
+import { useAcceptApplication, useReceivedApplications, useRejectApplication, useSentApplications } from "@/hooks/use-applications";
 import { useAuth } from "@/providers/auth-provider";
-import type { ProjectStatus } from "@/lib/models";
-
-const FEED_TABS = ["My University", "All Universities"] as const;
-const STATUS_FILTERS: { value: ProjectStatus | "all"; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "recruiting", label: "Recruiting now" },
-  { value: "in_progress", label: "In progress" },
-  { value: "completed", label: "Completed" },
-];
 
 export default function Dashboard() {
-  const { profile, loading: authLoading } = useAuth();
-  const { data: stats, isLoading: statsLoading } = useDashboardStats();
-  const { data: allProjects, isLoading: projectsLoading } = useProjects();
-  const [feedTab, setFeedTab] = useState<"My University" | "All Universities">("My University");
-  const [statusFilter, setStatusFilter] = useState<ProjectStatus | "all">("all");
+  const { profile } = useAuth();
+  const { data: projects, isLoading: projectsLoading } = useProjects();
+  const { data: received, isLoading: receivedLoading } = useReceivedApplications();
+  const { data: sent } = useSentApplications();
+  const accept = useAcceptApplication();
+  const reject = useRejectApplication();
 
-  const pendingReceived = stats?.pendingReceived ?? 0;
+  const waiting = received?.filter((a) => a.status === "pending") ?? [];
+  const mine = projects?.filter((p) => p.owner === profile?.id || p.team.some((m) => m.userId === profile?.id)) ?? [];
+  const busy = accept.isPending || reject.isPending;
+  const onError = (error: Error) => toast.error(error.message);
 
-  const feedProjects = allProjects?.filter((p) => {
-    const matchUni = feedTab === "All Universities" || p.university === profile?.university;
-    const matchStatus = statusFilter === "all" || p.status === statusFilter;
-    return matchUni && matchStatus;
-  }) ?? [];
+  const firstName = profile?.name.split(" ")[0] ?? "there";
+  const headline = receivedLoading
+    ? `Hi ${firstName}`
+    : waiting.length === 0
+      ? `Hi ${firstName}, you're all caught up`
+      : `Hi ${firstName}, ${waiting.length} ${waiting.length === 1 ? "person wants" : "people want"} to join`;
 
   return (
-    <main className="min-h-screen px-6 py-12" style={{ background: "var(--paper)" }}>
-      <div className="max-w-6xl mx-auto">
+    <main className="min-h-screen">
+      <div className="pb-wrap">
+        <h1 className="pb-h1 mb-6">{headline}</h1>
 
-        <div className="mb-10">
-          {authLoading ? (
-            <Skeleton className="h-9 sm:h-10 w-56" />
-          ) : (
-            <h1 className="text-3xl sm:text-4xl font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-              Hey, {profile?.name.split(" ")[0] ?? "there"}.
-            </h1>
-          )}
-        </div>
-
-        <div className="grid grid-cols-3 gap-4 mb-10">
-          {statsLoading ? (
-            [0, 1, 2].map((i) => <StatCardSkeleton key={i} />)
-          ) : (
-            [
-            { label: "Active projects", value: stats?.activeProjects ?? 0, icon: TrendingUp, color: "var(--growth)" },
-            { label: "Applications sent", value: stats?.applicationsSent ?? 0, icon: Send, color: "var(--signal)" },
-            { label: "Applications received", value: stats?.applicationsReceived ?? 0, icon: Users, color: "var(--alert)" },
-          ].map(({ label, value, icon: Icon, color }) => (
-            <div
-              key={label}
-              className="rounded-xl p-5 flex flex-col gap-2"
-              style={{ background: "#fff", border: "1px solid var(--line)" }}
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
-                  {label}
-                </p>
-                <Icon size={15} style={{ color }} />
+        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-3 mb-10">
+          <section className="pb-panel" aria-label="Waiting for your answer">
+            {receivedLoading ? (
+              <Skeleton className="h-16 w-full" />
+            ) : waiting.length === 0 ? (
+              <div className="h-full flex flex-col justify-center gap-3 items-start">
+                <p className="text-muted-text">No one is waiting for an answer. New applications show up here.</p>
+                <Link href="/dashboard/applications" className="pb-link">Past applications</Link>
               </div>
-              <p className="text-3xl font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                {value}
-              </p>
-            </div>
-          ))
-          )}
+            ) : (
+              <>
+                <ul className="divide-y">
+                  {waiting.slice(0, 4).map((a) => (
+                    <li key={a.id} className="flex flex-col sm:flex-row sm:items-center gap-3 py-4 first:pt-0">
+                      <div className="flex-1 min-w-0">
+                        <Link href={`/u/${a.applicantUsername}`} className="text-lg font-bold hover:underline">
+                          {a.applicantName}
+                        </Link>
+                        <p className="text-sm">
+                          {a.skill} for <b>{a.roleTitle}</b> on {a.projectTitle}
+                        </p>
+                        {a.note && <p className="text-sm text-muted-text line-clamp-2">“{a.note}”</p>}
+                      </div>
+                      <div className="flex gap-2">
+                        <button type="button" disabled={busy} onClick={() => accept.mutate(a.id, { onError })} className="pb-btn pb-btn-signal">
+                          Accept
+                        </button>
+                        <button type="button" disabled={busy} onClick={() => reject.mutate(a.id, { onError })} className="pb-btn pb-btn-line">
+                          Decline
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/dashboard/applications" className="pb-link">All applications</Link>
+              </>
+            )}
+          </section>
+
+          <section className="p-6 text-white flex flex-col gap-4" style={{ background: "var(--brand-navy)" }}>
+            <h2 className="pb-h2">Your applications</h2>
+            {sent?.length ? (
+              sent.slice(0, 2).map((a) => (
+                <div key={a.id}>
+                  <p className="text-lg font-bold">{a.roleTitle}</p>
+                  <p className="text-sm text-white/75">
+                    {a.projectTitle}: {a.status === "pending" ? "waiting for a reply" : a.status}
+                  </p>
+                </div>
+              ))
+            ) : (
+              <p className="text-white/75">You haven&apos;t applied to a project yet.</p>
+            )}
+            <Link href={sent?.length ? "/dashboard/applications" : "/browse"} className="pb-link self-start mt-auto">
+              {sent?.length ? `See all ${sent.length} sent` : "Find open roles"}
+            </Link>
+          </section>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-12">
-          <Link
-            href="/new"
-            className="flex items-center gap-4 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-md"
-            style={{ background: "var(--signal)", border: "1px solid transparent" }}
-          >
-            <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: "rgba(0,32,72,0.12)" }}>
-              <Plus size={20} color="var(--ink)" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                Post a new project
-              </p>
-              <p className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
-                Start recruiting teammates
-              </p>
-            </div>
-          </Link>
-          <Link
-            href="/dashboard/applications"
-            className="flex items-center gap-4 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-md"
-            style={{ background: "#fff", border: "1px solid var(--line)" }}
-          >
-            <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: "rgba(0,32,72,0.06)" }}>
-              <ClipboardList size={20} color="var(--ink)" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                Review applications
-              </p>
-              <p className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}>
-                {statsLoading ? <Skeleton className="h-3 w-28 inline-block" /> : `${pendingReceived} pending to review`}
-              </p>
-            </div>
-          </Link>
-        </div>
-
-        <div style={{ height: 1, background: "var(--line)", marginBottom: 40 }} />
-
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-8">
-          <div className="flex self-start rounded-lg overflow-hidden border shrink-0" style={{ borderColor: "var(--line)" }}>
-            {FEED_TABS.map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setFeedTab(tab)}
-                className="px-4 py-2 text-xs transition-all"
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  background: feedTab === tab ? "var(--ink)" : "#fff",
-                  color: feedTab === tab ? "var(--paper)" : "rgba(0,32,72,0.68)",
-                }}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {STATUS_FILTERS.map(({ value, label }) => (
-              <button
-                key={value}
-                onClick={() => setStatusFilter(value)}
-                className="text-xs px-3 py-1.5 rounded-full transition-all"
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  background: statusFilter === value ? "var(--signal)" : "transparent",
-                  color: statusFilter === value ? "var(--ink)" : "rgba(0,32,72,0.68)",
-                  border: `1px solid ${statusFilter === value ? "var(--signal)" : "var(--line)"}`,
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
+        <h2 className="pb-h2 mb-4">Your projects</h2>
         {projectsLoading ? (
-          <ProjectGridSkeleton count={6} />
-        ) : feedProjects.length === 0 ? (
-          <div className="text-center py-20">
-            <p className="text-xl font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-              No projects match this filter.
-            </p>
-            <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}>
-              Try switching to All Universities or clearing the status filter.
-            </p>
+          <ProjectGridSkeleton count={3} />
+        ) : mine.length === 0 ? (
+          <div className="pb-panel text-center py-14">
+            <p className="text-muted-text mb-5">You&apos;re not on a project yet.</p>
+            <div className="flex flex-wrap gap-3 justify-center">
+              <Link href="/new" className="pb-btn pb-btn-signal">Start one</Link>
+              <Link href="/browse" className="pb-btn pb-btn-line">Join one</Link>
+            </div>
           </div>
         ) : (
-          <StaggerReveal>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {feedProjects.map((p) => (
-                <RevealItem key={p.id}>
-                  <ProjectCard project={p} />
-                </RevealItem>
-              ))}
-            </div>
-          </StaggerReveal>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {mine.map((p) => (
+              <ProjectCard key={p.id} project={p} role={p.team.find((m) => m.userId === profile?.id)?.role} />
+            ))}
+          </div>
         )}
       </div>
     </main>

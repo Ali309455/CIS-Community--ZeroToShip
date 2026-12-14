@@ -1,318 +1,143 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Logo } from "@/components/shared/brand";
+import { useRef } from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
-import { ArrowRight, Layers, Tag, Users, Menu, X } from "lucide-react";
-import { StatusBadge, SkillTag, ProjectCard, ProjectGridSkeleton, ProjectCardSkeleton, SkillTagSkeleton, StaggerReveal, RevealItem } from "@/components/shared/ui";
+import { TeamCanvas } from "@/components/home/team-canvas";
+import { SkillTag, ProjectCard, RoleCard, ProjectGridSkeleton, SkillTagSkeleton } from "@/components/shared/ui";
 import { useProjects } from "@/hooks/use-projects";
 import { useSkills } from "@/hooks/use-skills";
+import { useAuth } from "@/providers/auth-provider";
 
 const HOW_IT_WORKS = [
-  {
-    icon: Layers,
-    title: "Post your project",
-    body: "Describe what you're building, set a live status, and define the scale — side experiment to industry-ready.",
-  },
-  {
-    icon: Tag,
-    title: "Tag what you need",
-    body: "List every open role with a skill tag and spots count. Recruitable seats are visible to everyone on campus.",
-  },
-  {
-    icon: Users,
-    title: "Get discovered",
-    body: "Students searching by skill land directly on your project. No inboxes, no cold outreach — just a direct Apply.",
-  },
+  { title: "Post your project", body: "Say what you're building and list the roles you still need." },
+  { title: "Students apply", body: "People with those skills find your project and apply to a role." },
+  { title: "Pick your team", body: "Accept who fits. The project shows on everyone's profile." },
 ];
 
-function LandingNav() {
-  const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 12);
-    window.addEventListener("scroll", fn, { passive: true });
-    return () => window.removeEventListener("scroll", fn);
-  }, []);
-
-  return (
-    <header
-      className="fixed top-0 inset-x-0 z-50 transition-all duration-300"
-      style={{
-        background: scrolled ? "rgba(0,32,72,0.94)" : "transparent",
-        backdropFilter: scrolled ? "blur(12px)" : "none",
-        borderBottom: scrolled ? "1px solid rgba(255,255,255,0.1)" : "none",
-      }}
-    >
-      <nav className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <Logo light height={34} />
-        <div className="hidden md:flex items-center gap-6">
-          <Link href="/browse" className="text-sm font-medium transition-opacity hover:opacity-60" style={{ color: "rgba(255,255,255,0.8)" }}>
-            Browse Projects
-          </Link>
-          <Link
-            href="/sign-in"
-            className="text-sm font-medium px-4 py-2 rounded-lg transition-all hover:opacity-90"
-            style={{ background: "var(--signal)", color: "var(--ink)" }}
-          >
-            Sign In
-          </Link>
-        </div>
-        <button className="md:hidden p-2" onClick={() => setOpen(!open)} style={{ color: "var(--paper)" }}>
-          {open ? <X size={20} /> : <Menu size={20} />}
-        </button>
-      </nav>
-      {open && (
-        <div className="md:hidden px-6 py-4 flex flex-col gap-3" style={{ background: "var(--ink)", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-          <Link href="/browse" className="text-sm" style={{ color: "var(--paper)" }}>Browse Projects</Link>
-          <Link href="/sign-in" className="text-sm px-4 py-2 rounded-lg text-center" style={{ background: "var(--signal)", color: "var(--ink)" }}>Sign In</Link>
-        </div>
-      )}
-    </header>
-  );
-}
+/** Shown on the canvas until the directory has skills of its own. */
+const SAMPLE_SKILLS = [
+  "React", "Python", "UI/UX", "Figma", "Node.js", "Flutter",
+  "Machine Learning", "TypeScript", "Arduino", "Video editing", "Data analysis", "Marketing",
+  "Swift", "Kotlin", "Java", "C++", "Django", "Firebase",
+  "Cybersecurity", "3D modelling", "Robotics", "Copywriting", "DevOps", "Game design",
+];
 
 export default function Landing() {
-  const { data: recruitingProjects, isLoading: recruitingLoading } = useProjects({ status: "recruiting" });
-  const { data: allProjects, isLoading: allLoading } = useProjects();
+  const { profile } = useAuth();
+  const { data: projects, isLoading } = useProjects();
   const { data: allSkills, isLoading: skillsLoading } = useSkills();
+  const textRef = useRef<HTMLDivElement>(null);
 
-  const LIVE = recruitingProjects?.slice(0, 3) ?? [];
-  const popularSkills = allSkills?.slice(0, 15) ?? [];
-  const discoverProjects = allProjects?.slice(0, 6) ?? [];
+  const all = projects ?? [];
+  // One open role per project, so three different teams show.
+  const roles = all
+    .filter((p) => p.status !== "completed")
+    .flatMap((p) => p.needs.filter((n) => n.spotsOpen > 0).slice(0, 1).map((need) => ({ project: p, need })))
+    .slice(0, 3);
+  const popular = allSkills?.slice(0, 15) ?? [];
+  // Real skills first, then samples, without repeating one that differs only in case.
+  const names = [...new Map([...popular.map((s) => s.name), ...SAMPLE_SKILLS].map((n) => [n.toLowerCase(), n])).values()].slice(0, 24);
+  const mine = new Set(profile?.skills.map((s) => s.label.toLowerCase()));
+
+  const post = profile ? "/new" : "/sign-up";
 
   return (
-    <div>
-      <LandingNav />
-
-      <section
-        className="relative flex flex-col justify-center pt-32 pb-20 px-6 overflow-hidden"
-        style={{ background: "var(--ink)" }}
-      >
-        <div
-          className="absolute inset-0 opacity-[0.055] pointer-events-none"
-          style={{
-            backgroundImage: "linear-gradient(var(--paper) 1px, transparent 1px), linear-gradient(90deg, var(--paper) 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-          }}
-        />
-        <div className="relative max-w-6xl mx-auto w-full">
-          <motion.div
-            initial={{ opacity: 0, y: 32 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <h1
-              className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] mb-6 max-w-3xl"
-              style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}
-            >
-              Find the project that needs exactly your skill.
+    <main>
+      <section className="relative overflow-hidden border-b">
+        <TeamCanvas skills={names} clear={textRef} />
+        <div className="relative pointer-events-none max-w-[80rem] mx-auto px-4 sm:px-8 pt-12 pb-72 lg:py-28 lg:min-h-[38rem] flex items-center">
+          <div ref={textRef} className="pointer-events-auto max-w-xl">
+            <h1 className="text-[clamp(2.75rem,7vw,5.25rem)] font-extrabold leading-[0.98] tracking-[-0.035em]">
+              Find the team that needs your skill.
             </h1>
-            <p className="text-lg leading-relaxed mb-10 max-w-xl" style={{ fontFamily: "var(--font-body)", color: "rgba(255,255,255,0.6)" }}>
-              PeerBuild is a live directory of student side-projects. Post your team, tag what you need, and watch collaborators find you.
+            <p className="text-lg text-muted-text mt-6 max-w-md">
+              PeerBuild lists student projects on campus and the roles they still need filled.
             </p>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/sign-up"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold transition-all hover:opacity-90 focus-visible:outline"
-                style={{ background: "var(--signal)", color: "var(--ink)" }}
-              >
-                Create your project <ArrowRight size={16} />
-              </Link>
-              <Link
-                href="/browse"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-medium transition-all hover:opacity-70 focus-visible:outline"
-                style={{ border: "1px solid rgba(255,255,255,0.25)", color: "var(--paper)" }}
-              >
-                Browse without account
-              </Link>
+            <div className="flex flex-wrap gap-3 mt-8">
+              <Link href="/browse" className="pb-btn pb-btn-signal">Browse open roles</Link>
+              <Link href={post} className="pb-btn pb-btn-line">Post a project</Link>
             </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-20"
-          >
-<p className="text-xs mb-4" style={{ fontFamily: "var(--font-mono)", color: "rgba(255,255,255,0.66)" }}>
-                Recruiting now
-              </p>
-              {recruitingLoading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-busy="true">
-                  {[0, 1, 2].map((i) => <ProjectCardSkeleton key={i} dark />)}
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {LIVE.map((p, i) => (
-                    <motion.div
-                      key={p.id}
-                      initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.4, delay: 0.45 + i * 0.08 }}
-                    >
-                      <Link
-                        href={`/projects/${p.id}`}
-                        className="block rounded-xl p-4 transition-all hover:-translate-y-0.5"
-                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)" }}
-                      >
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <h3 className="font-semibold text-sm" style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}>
-                            {p.title}
-                          </h3>
-                          <StatusBadge status={p.status} />
-                        </div>
-                        <p className="text-sm mb-3 leading-relaxed line-clamp-2" style={{ color: "rgba(255,255,255,0.66)", fontFamily: "var(--font-body)" }}>
-                          {p.description}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5 mb-3">
-                          {p.skills.slice(0, 3).map((s) => (
-                            <span key={s} className="text-xs px-2 py-0.5 rounded"
-                              style={{ fontFamily: "var(--font-mono)", background: "rgba(255,255,255,0.1)", color: "#fff" }}>
-                              {s}
-                            </span>
-                          ))}
-                        </div>
-                        <p className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}>
-                          {p.spotsOpen} spot{p.spotsOpen !== 1 ? "s" : ""} open
-                        </p>
-                      </Link>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-            </motion.div>
+          </div>
         </div>
       </section>
 
-      <section className="py-28 px-6" style={{ background: "var(--paper)" }}>
-        <div className="max-w-6xl mx-auto">
-          <StaggerReveal>
-            <RevealItem>
-              <h2 className="text-3xl sm:text-4xl font-semibold mb-16 max-w-lg" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                Three things, all at once.
-              </h2>
-            </RevealItem>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-              {HOW_IT_WORKS.map(({ icon: Icon, title, body }) => (
-                <RevealItem key={title}>
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-5" style={{ background: "var(--signal)" }}>
-                    <Icon size={18} color="var(--ink)" strokeWidth={2} />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-3" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                    {title}
-                  </h3>
-                  <p className="text-sm leading-relaxed" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
-                    {body}
-                  </p>
-                </RevealItem>
+      {(isLoading || roles.length > 0) && (
+        <section className="max-w-[80rem] mx-auto px-4 sm:px-8 py-16">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+            <h2 className="pb-h2">Open right now</h2>
+            <Link href="/browse" className="pb-link">See all roles</Link>
+          </div>
+          {isLoading ? (
+            <ProjectGridSkeleton count={3} />
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {roles.map(({ project, need }) => (
+                <RoleCard
+                  key={need.id}
+                  skill={need.skill}
+                  roleTitle={need.roleTitle}
+                  projectTitle={project.title}
+                  description={project.description}
+                  spotsOpen={need.spotsOpen}
+                  href={`/projects/${project.id}`}
+                  match={mine.has(need.skill.toLowerCase())}
+                />
               ))}
             </div>
-          </StaggerReveal>
+          )}
+        </section>
+      )}
+
+      <section className="bg-surface border-y">
+        <div className="max-w-[80rem] mx-auto px-4 sm:px-8 py-16 grid lg:grid-cols-[1fr_2fr] gap-10">
+          <h2 className="pb-h1">How a team forms</h2>
+          <ol>
+            {HOW_IT_WORKS.map((step, i) => (
+              <li key={step.title} className="flex gap-6 py-6 border-t first:border-t-0 first:pt-0">
+                <span className="text-5xl font-extrabold leading-none w-10 shrink-0" style={{ color: "var(--signal)" }} aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div>
+                  <h3 className="text-2xl font-extrabold">{step.title}</h3>
+                  <p className="text-muted-text mt-1 max-w-md">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      <section className="py-24 px-6" style={{ background: "var(--paper)", borderTop: "1px solid var(--line)" }}>
-        <div className="max-w-6xl mx-auto">
-          <StaggerReveal>
-            <RevealItem>
-              <h2 className="text-3xl sm:text-4xl font-semibold mb-3" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                Jump straight to what you know.
-              </h2>
-              <p className="text-sm mb-10 max-w-md" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
-                Each tag filters the full directory to projects with an open spot in that skill.
-              </p>
-            </RevealItem>
-            <RevealItem>
-              <div className="flex flex-wrap gap-2.5 mb-10">
-                {skillsLoading ? (
-                  <div className="flex flex-wrap gap-2.5" aria-busy="true">
-                    {Array.from({ length: 8 }).map((_, i) => <SkillTagSkeleton key={i} />)}
-                  </div>
-                ) : (
-                  popularSkills.map((s) => (
-                    <SkillTag key={s.name} label={s.name} linkTo={`/browse?skill=${encodeURIComponent(s.name)}`} />
-                  ))
-                )}
-              </div>
-            </RevealItem>
-            <RevealItem>
-              <Link
-                href="/browse"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold transition-all hover:opacity-90 focus-visible:outline"
-                style={{ background: "var(--signal)", color: "var(--ink)" }}
-              >
-                Browse all projects <ArrowRight size={16} />
-              </Link>
-            </RevealItem>
-          </StaggerReveal>
-        </div>
-      </section>
-
-      <section className="py-28 px-6" style={{ background: "var(--ink)" }}>
-        <div className="max-w-6xl mx-auto">
-          <StaggerReveal>
-            <RevealItem>
-              <h2 className="text-3xl sm:text-4xl font-semibold mb-12" style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}>
-                What&apos;s building right now.
-              </h2>
-            </RevealItem>
-          </StaggerReveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {allLoading ? (
-              <ProjectGridSkeleton count={6} dark className="sm:grid-cols-2" />
-            ) : (
-              discoverProjects.map((p) => (
-                <ProjectCard key={p.id} project={p} dark />
-              ))
-            )}
+      {(skillsLoading || popular.length > 0) && (
+        <section className="max-w-[80rem] mx-auto px-4 sm:px-8 pt-16">
+          <h2 className="pb-h2 mb-4">Start from what you know</h2>
+          <div className="flex flex-wrap gap-2" aria-busy={skillsLoading}>
+            {skillsLoading
+              ? Array.from({ length: 8 }).map((_, i) => <SkillTagSkeleton key={i} />)
+              : popular.map((s) => (
+                  <SkillTag key={s.name} label={s.name} linkTo={`/browse?skill=${encodeURIComponent(s.name)}`} />
+                ))}
           </div>
-          <div className="mt-10 text-center">
-            <Link
-              href="/browse"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-              style={{ background: "var(--signal)", color: "var(--ink)" }}
-            >
-              See all projects <ArrowRight size={16} />
-            </Link>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      <section className="py-28 px-6 text-center" style={{ background: "var(--paper)", borderTop: "1px solid var(--line)" }}>
-        <div className="max-w-2xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <h2 className="text-4xl sm:text-5xl font-semibold mb-5 leading-tight" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-              Your next teammate is already on campus.
-            </h2>
-            <p className="text-base mb-10 leading-relaxed" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
-              Post your project in under five minutes. No pitch deck required.
-            </p>
-            <div className="flex flex-wrap gap-3 justify-center">
-              <Link
-                href="/sign-up"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-                style={{ background: "var(--signal)", color: "var(--ink)" }}
-              >
-                Create account <ArrowRight size={16} />
-              </Link>
-              <Link
-                href="/browse"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg text-sm font-medium transition-all hover:opacity-70"
-                style={{ border: "1px solid var(--line)", color: "var(--ink)" }}
-              >
-                Browse first
-              </Link>
-            </div>
-          </motion.div>
+      {all.length > 0 && (
+        <section className="max-w-[80rem] mx-auto px-4 sm:px-8 pt-16">
+          <h2 className="pb-h2 mb-4">What students are building</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {all.slice(0, 6).map((p) => (
+              <ProjectCard key={p.id} project={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="max-w-[80rem] mx-auto px-4 sm:px-8 py-20">
+        <h2 className="pb-h1 max-w-2xl">Your next teammate is already on campus.</h2>
+        <div className="flex flex-wrap gap-3 mt-7">
+          <Link href={post} className="pb-btn">{profile ? "Post a project" : "Create account"}</Link>
+          <Link href="/browse" className="pb-btn pb-btn-line">Browse first</Link>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

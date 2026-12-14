@@ -3,7 +3,6 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { motion, useInView } from "motion/react";
-import { ArrowRight } from "lucide-react";
 import { LogoLoader } from "@/components/shared/brand";
 import type { Project, ProjectStatus } from "@/lib/models";
 import { STATUS_META } from "@/lib/models";
@@ -12,19 +11,19 @@ export function StatusBadge({ status }: { status: ProjectStatus }) {
   const m = STATUS_META[status];
   return (
     <span
-      className="inline-flex items-center shrink-0 text-xs font-medium px-2.5 py-0.5 rounded-full"
-      style={{ fontFamily: "var(--font-mono)", background: m.bg, color: m.fg }}
+      className="inline-flex items-center shrink-0 text-xs font-medium px-2.5 py-0.5 "
+      style={{ background: m.bg, color: m.fg }}
     >
       {m.label}
     </span>
   );
 }
 
-export function Skeleton({ className = "", dark = false }: { className?: string; dark?: boolean }) {
+export function Skeleton({ className = "" }: { className?: string }) {
   return (
     // A span, so it is valid inside paragraphs and links as well as layout blocks.
     <span
-      className={`rounded-md ${className.includes("inline-block") ? "" : "block"} ${dark ? "pb-shimmer-dark" : "pb-shimmer"} ${className}`}
+      className={`rounded-md ${className.includes("inline-block") ? "" : "block"} pb-shimmer ${className}`}
       aria-hidden="true"
     />
   );
@@ -38,92 +37,38 @@ export function Spinner({ label, className = "" }: { label?: string; className?:
   );
 }
 
-export function ProjectCardSkeleton({ dark = false }: { dark?: boolean }) {
+export function ProjectCardSkeleton() {
   return (
-    <div
-      className="rounded-xl p-5 flex flex-col gap-3"
-      style={{
-        background: dark ? "rgba(255,255,255,0.05)" : "var(--paper)",
-        border: `1px solid ${dark ? "rgba(255,255,255,0.1)" : "var(--line)"}`,
-      }}
-      aria-hidden="true"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <Skeleton dark={dark} className="h-4 w-2/3" />
-        <Skeleton dark={dark} className="h-5 w-16 rounded-full shrink-0" />
-      </div>
-      <Skeleton dark={dark} className="h-3 w-full" />
-      <Skeleton dark={dark} className="h-3 w-4/5" />
-      <div className="flex flex-wrap gap-1.5">
-        <Skeleton dark={dark} className="h-5 w-14 rounded-full" />
-        <Skeleton dark={dark} className="h-5 w-16 rounded-full" />
-        <Skeleton dark={dark} className="h-5 w-12 rounded-full" />
-      </div>
-      <div className="flex items-center justify-between pt-1">
-        <Skeleton dark={dark} className="h-3 w-20" />
-        <Skeleton dark={dark} className="h-3 w-12" />
-      </div>
+    <div className="pb-panel flex flex-col gap-3 min-h-60" aria-hidden="true">
+      <Skeleton className="h-10 w-2/3" />
+      <Skeleton className="h-4 w-1/2" />
+      <Skeleton className="h-3 w-full mt-auto" />
+      <Skeleton className="h-3 w-4/5" />
     </div>
   );
 }
 
-export function ProjectGridSkeleton({
-  count = 6,
-  dark = false,
-  className = "",
-}: {
-  count?: number;
-  dark?: boolean;
-  className?: string;
-}) {
+export function ProjectGridSkeleton({ count = 6, className = "" }: { count?: number; className?: string }) {
   return (
-    <div
-      className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 ${className}`}
-      aria-busy="true"
-      aria-label="Loading projects"
-    >
+    <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 ${className}`} aria-busy="true" aria-label="Loading projects">
       {Array.from({ length: count }).map((_, i) => (
-        <ProjectCardSkeleton key={i} dark={dark} />
+        <ProjectCardSkeleton key={i} />
       ))}
-    </div>
-  );
-}
-
-export function StatCardSkeleton() {
-  return (
-    <div
-      className="rounded-xl p-5 flex flex-col gap-2"
-      style={{ background: "#fff", border: "1px solid var(--line)" }}
-      aria-hidden="true"
-    >
-      <div className="flex items-center justify-between">
-        <Skeleton className="h-3 w-28" />
-        <Skeleton className="h-4 w-4 rounded" />
-      </div>
-      <Skeleton className="h-8 w-16" />
     </div>
   );
 }
 
 export function CardSkeleton() {
   return (
-    <div
-      className="rounded-xl p-5 flex flex-col gap-3"
-      style={{ background: "#fff", border: "1px solid var(--line)" }}
-      aria-hidden="true"
-    >
+    <div className="pb-panel flex flex-col gap-3" aria-hidden="true">
       <Skeleton className="h-4 w-1/2" />
       <Skeleton className="h-3 w-2/3" />
-      <div className="flex items-center justify-between pt-1">
-        <Skeleton className="h-6 w-20 rounded-full" />
-        <Skeleton className="h-3 w-16" />
-      </div>
     </div>
   );
 }
 
 export function SkillTagSkeleton() {
-  return <Skeleton className="h-6 w-20 rounded-full" />;
+  return <Skeleton className="h-9 w-20" />;
 }
 
 interface SkillTagProps {
@@ -134,79 +79,71 @@ interface SkillTagProps {
 }
 
 export function SkillTag({ label, active, onClick, linkTo }: SkillTagProps) {
-  const style = {
-    border: `1px solid ${active ? "var(--ink)" : "var(--line)"}`,
-    background: active ? "var(--ink)" : "#fff",
-    color: active ? "#fff" : "var(--ink)",
-  };
-  const cls = "inline-block text-xs font-medium px-3 py-1.5 rounded-full transition-colors cursor-pointer";
-
   if (linkTo)
     return (
-      <Link href={linkTo} className={cls} style={style}>
+      <Link href={linkTo} className="pb-chip inline-block hover:border-signal">
         {label}
       </Link>
     );
   return (
-    <button onClick={onClick} className={cls} style={style} aria-pressed={active}>
+    <button type="button" onClick={onClick} className="pb-chip" aria-pressed={!!active}>
       {label}
     </button>
   );
 }
 
-interface ProjectCardProps {
-  project: Project;
-  dark?: boolean;
+const spots = (n: number) => `${n} spot${n !== 1 ? "s" : ""}`;
+
+/** One open role. The skill is the headline; the orange line marks a match with your skills. */
+export function RoleCard({
+  skill,
+  roleTitle,
+  projectTitle,
+  description,
+  spotsOpen,
+  href,
+  match,
+}: {
+  skill: string;
+  roleTitle: string;
+  projectTitle: string;
+  description: string;
+  spotsOpen: number;
+  href?: string;
+  match?: boolean;
+}) {
+  const body = (
+    <>
+      <h3 className="text-[2.6rem] font-extrabold leading-none tracking-tight break-words">{skill}</h3>
+      <p className="text-lg font-semibold mt-1.5">{roleTitle}</p>
+      <div className="mt-auto pt-6">
+        <p className="text-lg font-bold">{projectTitle}</p>
+        <p className="text-sm text-muted-text line-clamp-2">{description}</p>
+      </div>
+      <div className="flex justify-between items-center border-t mt-4 pt-3 font-semibold">
+        <span>{spots(spotsOpen)}</span>
+        <span className="pb-link">{href ? "Apply" : "Preview"}</span>
+      </div>
+      {match && <span className="sr-only">Matches your skills</span>}
+    </>
+  );
+  const cls = `pb-card flex flex-col p-6 min-h-64 h-full ${match ? "pb-match" : ""}`;
+  return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
-export function ProjectCard({ project, dark }: ProjectCardProps) {
-  const ink = dark ? "var(--paper)" : "var(--ink)";
-  const sub = dark ? "rgba(255,255,255,0.45)" : "rgba(0,32,72,0.68)";
-  const bg = dark ? "rgba(255,255,255,0.05)" : "#fff";
-  const border = dark ? "rgba(255,255,255,0.1)" : "var(--line)";
-
+export function ProjectCard({ project, role, match }: { project: Project; role?: string; match?: boolean }) {
   return (
-    <Link
-      href={`/projects/${project.id}`}
-      className={`rounded-2xl p-5 flex flex-col gap-3 h-full ${dark ? "transition-colors hover:bg-white/10!" : "pb-card"}`}
-      style={dark ? { background: bg, border: `1px solid ${border}` } : undefined}
-    >
+    <Link href={`/projects/${project.id}`} className={`pb-card flex flex-col gap-3 p-6 h-full ${match ? "pb-match" : ""}`}>
       <div className="flex items-start justify-between gap-2">
-        <h3
-          className="font-bold text-base leading-snug"
-          style={{ fontFamily: "var(--font-display)", color: ink }}
-        >
-          {project.title}
-        </h3>
+        <h3 className="text-2xl font-extrabold leading-tight break-words min-w-0">{project.title}</h3>
         <StatusBadge status={project.status} />
       </div>
-      <p className="text-sm leading-relaxed flex-1 line-clamp-3" style={{ color: sub, fontFamily: "var(--font-body)" }}>
-        {project.description}
-      </p>
-      <div className="flex flex-wrap gap-1.5">
-        {project.skills.map((s) => (
-          <span
-            key={s}
-            className="text-xs font-medium px-2 py-0.5 rounded-md"
-            style={{ background: dark ? "rgba(255,255,255,0.1)" : "var(--paper)", color: ink }}
-          >
-            {s}
-          </span>
-        ))}
-      </div>
-      <div className="flex items-center justify-between pt-1">
-        {project.spotsOpen > 0 ? (
-          <span className="text-xs" style={{ color: dark ? "var(--signal)" : "var(--signal-text)", fontWeight: 600 }}>
-            {project.spotsOpen} spot{project.spotsOpen !== 1 ? "s" : ""} open
-          </span>
-        ) : (
-          <span className="text-xs" style={{ fontFamily: "var(--font-mono)", color: sub }}>
-            Team full
-          </span>
-        )}
-        <span className="text-xs" style={{ fontFamily: "var(--font-mono)", color: sub }}>
-          by {project.ownerName}
-        </span>
+      {role && <p className="font-semibold">{role}</p>}
+      <p className="text-sm text-muted-text flex-1 line-clamp-3">{project.description}</p>
+      {project.skills.length > 0 && <p className="text-sm font-semibold">{project.skills.join(", ")}</p>}
+      <div className="flex items-center justify-between gap-3 border-t pt-3 text-sm font-semibold">
+        <span>{project.spotsOpen > 0 ? `${spots(project.spotsOpen)} open` : "Team full"}</span>
+        <span className="text-muted-text truncate">by {project.ownerName}</span>
       </div>
     </Link>
   );
@@ -257,29 +194,16 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-10">
+    <div className="mb-6">
       {backTo && (
-        <Link
-          href={backTo}
-          className="inline-flex items-center gap-1 text-sm mb-6 transition-opacity hover:opacity-60 focus-visible:outline"
-          style={{ color: "var(--ink)", fontSize: 11, textTransform: "", letterSpacing: "0.06em" }}
-        >
+        <Link href={backTo} className="inline-block text-sm font-semibold mb-4 hover:underline">
           ← {backLabel ?? "Back"}
         </Link>
       )}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1
-            className="text-3xl sm:text-4xl font-bold leading-tight mb-2"
-            style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}
-          >
-            {title}
-          </h1>
-          {sub && (
-            <p className="text-sm leading-relaxed max-w-xl" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
-              {sub}
-            </p>
-          )}
+          <h1 className="pb-h1">{title}</h1>
+          {sub && <p className="text-muted-text max-w-xl mt-2">{sub}</p>}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -292,56 +216,32 @@ export function PrimaryButton({
   onClick,
   type = "button",
   className = "",
-  icon,
   disabled,
+  form,
 }: {
+  form?: string;
   children: React.ReactNode;
   onClick?: () => void;
   type?: "button" | "submit" | "reset";
   className?: string;
-  icon?: React.ReactNode;
   disabled?: boolean;
 }) {
   return (
-    <button
-      type={type}
-      onClick={onClick}
-      disabled={disabled}
-      className={`disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-2 px-5 h-11 justify-center rounded-lg text-sm font-semibold transition-[filter] hover:brightness-95 ${className}`}
-      style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
-    >
+    <button type={type} form={form} onClick={onClick} disabled={disabled} className={`pb-btn pb-btn-signal ${className}`}>
       {children}
-      {icon ?? <ArrowRight size={15} />}
     </button>
   );
 }
 
-export function FormField({
-  label,
-  children,
-  hint,
-}: {
-  label: string;
-  children: React.ReactNode;
-  hint?: string;
-}) {
+export function FormField({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label
-        className="text-sm font-medium"
-        style={{ color: "var(--ink)" }}
-      >
-        {label}
-      </label>
+    <div className="flex flex-col gap-1.5 min-w-0">
+      <label className="text-sm font-bold">{label}</label>
       {children}
-      {hint && (
-        <p className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}>
-          {hint}
-        </p>
-      )}
+      {hint && <p className="text-xs text-muted-text">{hint}</p>}
     </div>
   );
 }
 
-export const inputCls = "pb-control w-full px-3 h-11 rounded-lg text-sm";
+export const inputCls = "pb-control w-full px-3 h-12 text-base";
 export const inputStyle: React.CSSProperties = {};

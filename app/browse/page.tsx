@@ -1,9 +1,8 @@
 "use client";
 
-import { Suspense, useState, useMemo } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Search, SlidersHorizontal, X } from "lucide-react";
-import { SkillTag, ProjectCard, ProjectGridSkeleton, SkillTagSkeleton, Spinner, StaggerReveal, RevealItem } from "@/components/shared/ui";
+import { SkillTag, ProjectCard, RoleCard, ProjectGridSkeleton, SkillTagSkeleton, Spinner } from "@/components/shared/ui";
 import { useProjects } from "@/hooks/use-projects";
 import { useSkills } from "@/hooks/use-skills";
 import { useAuth } from "@/providers/auth-provider";
@@ -11,7 +10,7 @@ import type { ProjectStatus } from "@/lib/models";
 
 export default function Browse() {
   return (
-    <Suspense fallback={<main className="min-h-screen flex items-center justify-center" style={{ background: "var(--paper)" }}><Spinner label="Loading&hellip;" /></main>}>
+    <Suspense fallback={<main className="min-h-screen"><Spinner /></main>}>
       <BrowseContent />
     </Suspense>
   );
@@ -25,181 +24,146 @@ const STATUSES: { value: ProjectStatus | "all"; label: string }[] = [
   { value: "completed", label: "Completed" },
 ];
 
+const tab = "font-semibold py-1 border-b-[3px] border-transparent text-muted-text aria-pressed:border-signal aria-pressed:text-ink";
+
 function BrowseContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const { profile } = useAuth();
-  const { data: allProjects, isLoading: projectsLoading } = useProjects();
+  const { data: projects, isLoading } = useProjects();
   const { data: allSkills, isLoading: skillsLoading } = useSkills();
 
-  const POPULAR_SKILLS = allSkills?.slice(0, 15) ?? [];
-
   const initialSkill = searchParams.get("skill") ?? "";
+  const [view, setView] = useState<"roles" | "projects">("roles");
   const [query, setQuery] = useState("");
-  const [activeSkills, setActiveSkills] = useState<Set<string>>(
-    initialSkill ? new Set([initialSkill]) : new Set()
-  );
-  const [activeStatus, setActiveStatus] = useState<ProjectStatus | "all">("all");
-  const [university, setUniversity] = useState<"all" | "mine">("all");
+  const [activeSkills, setActiveSkills] = useState<string[]>(initialSkill ? [initialSkill] : []);
+  const [status, setStatus] = useState<ProjectStatus | "all">("all");
+  const [mineOnly, setMineOnly] = useState(false);
 
-  const toggleSkill = (s: string) => {
-    setActiveSkills((prev) => {
-      const next = new Set(prev);
-      if (next.has(s)) { next.delete(s); } else { next.add(s); }
-      return next;
-    });
-  };
+  const mySkills = new Set(profile?.skills.map((s) => s.label.toLowerCase()));
+  const matches = (skill: string) => mySkills.has(skill.toLowerCase());
+  const q = query.trim().toLowerCase();
+  const has = (text: string) => text.toLowerCase().includes(q);
+
+  const visible = (projects ?? []).filter(
+    (p) => (status === "all" || p.status === status) && (!mineOnly || p.university === profile?.university),
+  );
+  const shownProjects = visible.filter(
+    (p) =>
+      (!q || has(p.title) || has(p.description) || p.skills.some(has)) &&
+      (activeSkills.length === 0 || p.skills.some((s) => activeSkills.includes(s))),
+  );
+  const shownRoles = visible
+    .filter((p) => p.status !== "completed")
+    .flatMap((p) => p.needs.filter((n) => n.spotsOpen > 0).map((need) => ({ project: p, need })))
+    .filter(
+      ({ project, need }) =>
+        (!q || has(project.title) || has(project.description) || has(need.skill) || has(need.roleTitle)) &&
+        (activeSkills.length === 0 || activeSkills.includes(need.skill)),
+    )
+    // Roles that fit your skills come first.
+    .sort((a, b) => Number(matches(b.need.skill)) - Number(matches(a.need.skill)));
+
+  const count = view === "roles" ? shownRoles.length : shownProjects.length;
+  const hasFilters = q !== "" || activeSkills.length > 0 || status !== "all" || mineOnly;
+
+  const toggleSkill = (s: string) =>
+    setActiveSkills((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
 
   const clearFilters = () => {
     setQuery("");
-    setActiveSkills(new Set());
-    setActiveStatus("all");
-    setUniversity("all");
+    setActiveSkills([]);
+    setStatus("all");
+    setMineOnly(false);
     router.replace("/browse");
   };
 
-  const filtered = useMemo(() => {
-    if (!allProjects) return [];
-    return allProjects.filter((p) => {
-      const matchQuery = query === "" || p.title.toLowerCase().includes(query.toLowerCase()) || p.description.toLowerCase().includes(query.toLowerCase());
-      const matchSkills = activeSkills.size === 0 || p.skills.some((s) => activeSkills.has(s));
-      const matchStatus = activeStatus === "all" || p.status === activeStatus;
-      const matchUni = university === "all" || p.university === profile?.university;
-      return matchQuery && matchSkills && matchStatus && matchUni;
-    });
-  }, [query, activeSkills, activeStatus, university, allProjects, profile?.university]);
-
-  const hasFilters = query !== "" || activeSkills.size > 0 || activeStatus !== "all" || university !== "all";
-
   return (
-    <main className="min-h-screen" style={{ background: "var(--paper)" }}>
-      <div
-        className="sticky top-16 z-40 px-6 py-4 border-b"
-        style={{ background: "rgba(246,247,251,0.95)", backdropFilter: "blur(12px)", borderColor: "var(--line)" }}
-      >
-        <div className="max-w-6xl mx-auto space-y-3">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "rgba(0,32,72,0.64)" }} />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search projects…"
-                className="w-full pl-9 pr-3 py-2 rounded-lg text-sm border outline-none focus:ring-2 transition-all"
-                style={{ fontFamily: "var(--font-body)", background: "#fff", borderColor: "var(--line)", color: "var(--ink)" }}
-              />
+    <main className="min-h-screen">
+      <div className="pb-wrap">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
+          <h1 className="pb-h1">{view === "roles" ? "Who needs you" : "Student projects"}</h1>
+          <div className="flex flex-wrap gap-x-8 gap-y-2">
+            <div className="flex gap-5">
+              <button type="button" className={tab} aria-pressed={view === "roles"} onClick={() => setView("roles")}>Open roles</button>
+              <button type="button" className={tab} aria-pressed={view === "projects"} onClick={() => setView("projects")}>Projects</button>
             </div>
-            <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: "var(--line)" }}>
-              {(profile?.university ? (["all", "mine"] as const) : (["all"] as const)).map((u) => (
-                <button
-                  key={u}
-                  onClick={() => setUniversity(u)}
-                  className="px-4 py-2 text-xs transition-all"
-                  style={{
-                    fontFamily: "var(--font-mono)",
-                    background: university === u ? "var(--signal)" : "#fff",
-                    color: university === u ? "var(--ink)" : "rgba(0,32,72,0.68)",
-                  }}
-                >
-                  {u === "all" ? "All Universities" : "My University"}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <SlidersHorizontal size={14} className="self-center mr-1" style={{ color: "rgba(0,32,72,0.64)" }} />
-            {STATUSES.map(({ value, label }) => (
-              <button
-                key={value}
-                onClick={() => setActiveStatus(value)}
-                className="text-xs px-3 py-1 rounded-full transition-all"
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  background: activeStatus === value ? "var(--ink)" : "transparent",
-                  color: activeStatus === value ? "var(--paper)" : "rgba(0,32,72,0.68)",
-                  border: `1px solid ${activeStatus === value ? "var(--ink)" : "var(--line)"}`,
-                }}
-              >
-                {label}
-              </button>
-            ))}
-            {hasFilters && (
-              <button
-                onClick={clearFilters}
-                className="inline-flex items-center gap-1 text-xs px-3 py-1 rounded-full transition-all hover:opacity-70"
-                style={{ fontFamily: "var(--font-mono)", color: "var(--alert)", border: "1px solid var(--alert)" }}
-              >
-                <X size={10} /> Clear
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {skillsLoading ? (
-              <div className="flex flex-wrap gap-2" aria-busy="true">
-                {Array.from({ length: 8 }).map((_, i) => <SkillTagSkeleton key={i} />)}
+            {profile?.university && (
+              <div className="flex gap-5">
+                <button type="button" className={tab} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>All universities</button>
+                <button type="button" className={tab} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>My university</button>
               </div>
-            ) : (
-              POPULAR_SKILLS.map((s) => (
-                <SkillTag key={s.name} label={s.name} active={activeSkills.has(s.name)} onClick={() => toggleSkill(s.name)} />
-              ))
             )}
           </div>
         </div>
-      </div>
 
-      <div className="max-w-6xl mx-auto px-6 py-12">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-2xl font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-              Project Directory
-            </h1>
-            <p className="text-sm mt-1" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)", fontSize: 13 }}>
-              {projectsLoading ? "Loading projects" : `${filtered.length} project${filtered.length !== 1 ? "s" : ""}`}
-            </p>
-          </div>
-          {activeSkills.size > 0 && (
-            <div className="flex items-center gap-2">
-              <span className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>Filtering by:</span>
-              {Array.from(activeSkills).map((s) => (
-                <span key={s} className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ fontFamily: "var(--font-mono)", background: "var(--signal)", color: "var(--ink)" }}>
-                  {s}
-                </span>
+        <input
+          type="search"
+          aria-label="Search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search projects, roles or skills"
+          className="pb-control w-full px-4 h-14 text-lg mb-3"
+        />
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {STATUSES.map(({ value, label }) => (
+            <button key={value} type="button" className="pb-chip" aria-pressed={status === value} onClick={() => setStatus(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5 mb-6">
+          {skillsLoading
+            ? Array.from({ length: 6 }).map((_, i) => <SkillTagSkeleton key={i} />)
+            : allSkills?.slice(0, 15).map((s) => (
+                <SkillTag key={s.name} label={s.name} active={activeSkills.includes(s.name)} onClick={() => toggleSkill(s.name)} />
               ))}
-            </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-sm text-muted-text">
+          <p>
+            {isLoading ? "Loading" : `${count} ${view === "roles" ? "open role" : "project"}${count !== 1 ? "s" : ""}`}
+            {hasFilters && (
+              <button type="button" onClick={clearFilters} className="pb-link ml-4 text-ink">
+                Clear filters
+              </button>
+            )}
+          </p>
+          {view === "roles" && mySkills.size > 0 && (
+            <p className="flex items-center gap-2">
+              <span className="w-5 h-1.5 bg-signal" /> Matches your skills
+            </p>
           )}
         </div>
 
-        {projectsLoading ? (
-          <ProjectGridSkeleton count={6} />
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-24">
-            <p className="text-2xl mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-              No projects match these filters.
+        {isLoading ? (
+          <ProjectGridSkeleton />
+        ) : count === 0 ? (
+          <div className="pb-panel text-center py-16">
+            <p className="pb-h2 mb-2">{view === "roles" ? "No open roles here yet." : "No projects here yet."}</p>
+            <p className="text-muted-text mb-6">
+              {hasFilters ? "Try removing a filter." : "Post a project and be the first."}
             </p>
-            <p className="text-sm mb-6" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
-              Try clearing some filters to see more results.
-            </p>
-            <button
-              onClick={clearFilters}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-              style={{ background: "var(--signal)", color: "var(--ink)" }}
-            >
-              Clear all filters
-            </button>
+            {hasFilters && <button type="button" onClick={clearFilters} className="pb-btn">Clear filters</button>}
           </div>
         ) : (
-          <StaggerReveal>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filtered.map((p) => (
-                <RevealItem key={p.id}>
-                  <ProjectCard project={p} />
-                </RevealItem>
-              ))}
-            </div>
-          </StaggerReveal>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {view === "roles"
+              ? shownRoles.map(({ project, need }) => (
+                  <RoleCard
+                    key={need.id}
+                    skill={need.skill}
+                    roleTitle={need.roleTitle}
+                    projectTitle={project.title}
+                    description={project.description}
+                    spotsOpen={need.spotsOpen}
+                    href={`/projects/${project.id}`}
+                    match={matches(need.skill)}
+                  />
+                ))
+              : shownProjects.map((p) => <ProjectCard key={p.id} project={p} />)}
+          </div>
         )}
       </div>
     </main>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
-import { PrimaryButton, FormField, inputCls, inputStyle } from "@/components/shared/ui";
+import { PrimaryButton, FormField, RoleCard, inputCls, inputStyle } from "@/components/shared/ui";
 import { Combobox } from "@/components/shared/select";
 import { toast } from "sonner";
 import { useSkills } from "@/hooks/use-skills";
@@ -30,32 +30,22 @@ const SCALE_OPTIONS: { value: ProjectScale; label: string; desc: string }[] = [
 ];
 
 function Choice<T extends string>({
+  label,
   options,
   value,
   onChange,
 }: {
+  label: string;
   options: { value: T; label: string; desc: string }[];
   value: T;
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div role="group" aria-label={label} className={`pb-seg grid grid-cols-2 gap-1 ${options.length > 2 ? "sm:grid-cols-4" : ""}`}>
       {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          onClick={() => onChange(o.value)}
-          className="flex flex-col items-start px-3 py-3 rounded-xl border transition-all text-left"
-          style={{
-            borderColor: value === o.value ? "var(--signal)" : "var(--line)",
-            background: value === o.value ? "rgba(248,120,8,0.08)" : "#fff",
-          }}
-        >
-          <span className="text-xs mb-1" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
-            {o.label}
-          </span>
-          <span className="text-xs leading-snug" style={{ color: "rgba(0,32,72,0.68)" }}>{o.desc}</span>
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
+          {o.label}
+          <span className="block text-xs font-normal opacity-75">{o.desc}</span>
         </button>
       ))}
     </div>
@@ -68,12 +58,17 @@ export function ProjectForm({
   cancelHref,
   pending,
   onSubmit,
+  team,
+  danger,
 }: {
   project?: Project;
   submitLabel: string;
   cancelHref: string;
   pending: boolean;
   onSubmit: (values: ProjectFormValues) => void;
+  /** Team panel and delete button, shown when editing. They sit outside the form element. */
+  team?: React.ReactNode;
+  danger?: React.ReactNode;
 }) {
   const { data: skills } = useSkills();
   const [title, setTitle] = useState(project?.title ?? "");
@@ -110,74 +105,84 @@ export function ProjectForm({
     });
   };
 
+  const previewRoles = needs.filter((n) => n.skill.trim() && n.spotsOpen > 0);
+
   return (
-    <form onSubmit={submit} className="space-y-8">
-      <FormField label="Project title">
-        <input aria-label="Project title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={128}
-          className={inputCls} style={inputStyle} />
-      </FormField>
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-6 items-start">
+      <div className="min-w-0 space-y-3">
+        <form id="project-form" onSubmit={submit} className="pb-panel space-y-6">
+          <FormField label="Project title">
+            <input aria-label="Project title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={128}
+              placeholder="Name your project" className="pb-control w-full px-3 h-14 text-xl font-bold" />
+          </FormField>
 
-      <FormField label="Description" hint="What are you building and why? One clear paragraph is enough.">
-        <textarea aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)} required rows={5}
-          maxLength={5000} className={`${inputCls} resize-none`} style={inputStyle} />
-      </FormField>
+          <FormField label="Description" hint="One clear paragraph is enough.">
+            <textarea aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)} required rows={4}
+              maxLength={5000} placeholder="What are you building, and why?" className="pb-control w-full px-3 py-2.5 resize-y" />
+          </FormField>
 
-      <FormField label="Status">
-        <Choice options={STATUS_OPTIONS} value={status} onChange={setStatus} />
-      </FormField>
-      <FormField label="Scale">
-        <Choice options={SCALE_OPTIONS} value={scale} onChange={setScale} />
-      </FormField>
+          <FormField label="Status">
+            <Choice label="Status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+          </FormField>
+          <FormField label="Scale">
+            <Choice label="Scale" options={SCALE_OPTIONS} value={scale} onChange={setScale} />
+          </FormField>
 
-      <div>
-        <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-xs mb-0.5" style={{ fontFamily: "var(--font-mono)" }}>
-              Skills needed
-            </p>
-            <p className="text-xs" style={{ color: "rgba(0,32,72,0.64)" }}>
-              Each row is one open role. Leave empty if not recruiting.
-            </p>
-          </div>
-          <button type="button" onClick={addNeed}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium"
-            style={{ border: "1px solid var(--line)" }}>
-            <Plus size={14} /> Add role
-          </button>
-        </div>
-
-        <div className="space-y-3">
-          {needs.map((n) => (
-            <div key={n.key} className="rounded-xl p-4 grid grid-cols-1 sm:grid-cols-[1fr_1fr_90px_auto] gap-3 items-end"
-              style={{ background: "#fff", border: "1px solid var(--line)" }}>
-              <FormField label="Skill">
-                <Combobox label="Skill" value={n.skill} options={(skills ?? []).map((s) => s.name)}
-                  onChange={(skill) => updateNeed(n.key, { skill })} />
-              </FormField>
-              <FormField label="Role title">
-                <input aria-label="Role title" required maxLength={64} value={n.roleTitle} placeholder="Frontend Engineer"
-                  onChange={(e) => updateNeed(n.key, { roleTitle: e.target.value })} className={inputCls} style={inputStyle} />
-              </FormField>
-              <FormField label="Spots">
-                <input aria-label="Spots" type="number" min={0} max={10} value={n.spotsOpen}
-                  onChange={(e) => updateNeed(n.key, { spotsOpen: Number(e.target.value) })} className={inputCls} style={inputStyle} />
-              </FormField>
-              <button type="button" aria-label="Remove role" className="p-2.5" style={{ color: "var(--alert)" }}
-                onClick={() => setNeeds((prev) => prev.filter((x) => x.key !== n.key))}>
-                <Trash2 size={14} />
+            <p className="text-sm font-bold">Open roles</p>
+            <p className="text-xs text-muted-text mb-3">One row for each role. Leave empty if you aren&apos;t recruiting.</p>
+            <div className="space-y-3">
+              {needs.map((n) => (
+                <div key={n.key} className="grid grid-cols-1 sm:grid-cols-[1fr_1.2fr_5rem_auto] gap-2 items-end">
+                  <FormField label="Skill">
+                    <Combobox label="Skill" value={n.skill} options={(skills ?? []).map((s) => s.name)}
+                      onChange={(skill) => updateNeed(n.key, { skill })} />
+                  </FormField>
+                  <FormField label="Role title">
+                    <input aria-label="Role title" required maxLength={64} value={n.roleTitle} placeholder="Frontend developer"
+                      onChange={(e) => updateNeed(n.key, { roleTitle: e.target.value })} className={inputCls} style={inputStyle} />
+                  </FormField>
+                  <FormField label="Spots">
+                    <input aria-label="Spots" type="number" min={0} max={10} value={n.spotsOpen}
+                      onChange={(e) => updateNeed(n.key, { spotsOpen: Number(e.target.value) })} className={inputCls} style={inputStyle} />
+                  </FormField>
+                  <button type="button" aria-label="Remove role" className="p-3 pb-btn-danger justify-self-end"
+                    onClick={() => setNeeds((prev) => prev.filter((x) => x.key !== n.key))}>
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ))}
+              <button type="button" onClick={addNeed} className="pb-btn pb-btn-line w-full">
+                <Plus size={15} /> Add role
               </button>
             </div>
-          ))}
+          </div>
+        </form>
+
+        {team}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+          <div>{danger}</div>
+          <div className="flex gap-2 ml-auto">
+            <Link href={cancelHref} className="pb-btn pb-btn-line">Cancel</Link>
+            <PrimaryButton type="submit" form="project-form" disabled={pending} className="px-8">
+              {pending ? "Saving…" : submitLabel}
+            </PrimaryButton>
+          </div>
         </div>
       </div>
 
-      <div className="flex gap-3 pt-2">
-        <PrimaryButton type="submit" icon={null} disabled={pending}>{pending ? "Saving…" : submitLabel}</PrimaryButton>
-        <Link href={cancelHref} className="inline-flex items-center px-5 py-2.5 rounded-lg text-sm font-medium"
-          style={{ border: "1px solid var(--line)" }}>
-          Cancel
-        </Link>
-      </div>
-    </form>
+      <aside className="lg:sticky lg:top-24 space-y-3" aria-label="Preview">
+        <h2 className="text-lg font-bold">How students will see it</h2>
+        {previewRoles.length === 0 ? (
+          <p className="pb-panel text-muted-text text-sm">Add a role with a skill to see its card.</p>
+        ) : (
+          previewRoles.map((n) => (
+            <RoleCard key={n.key} skill={n.skill} roleTitle={n.roleTitle || "Role title"} spotsOpen={n.spotsOpen}
+              projectTitle={title || "Your project"} description={description || "Your description appears here."} />
+          ))
+        )}
+      </aside>
+    </div>
   );
 }

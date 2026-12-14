@@ -11,8 +11,7 @@ export function AddCollaborator({ projectId }: { projectId: string }) {
 
   return (
     <form
-      className="mt-5 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end rounded-xl p-4"
-      style={{ background: "#fff", border: "1px solid var(--line)" }}
+      className="mt-4 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end"
       onSubmit={(e) => {
         e.preventDefault();
         if (add.isPending) return;
@@ -27,7 +26,7 @@ export function AddCollaborator({ projectId }: { projectId: string }) {
         <input aria-label="Their role" required maxLength={64} value={role} placeholder="Designer"
           onChange={(e) => setRole(e.target.value)} className={inputCls} style={inputStyle} />
       </FormField>
-      <PrimaryButton type="submit" icon={null} disabled={add.isPending}>
+      <PrimaryButton type="submit" className="h-12" disabled={add.isPending}>
         {add.isPending ? "Adding…" : "Add"}
       </PrimaryButton>
     </form>

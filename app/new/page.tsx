@@ -11,12 +11,9 @@ export default function NewProject() {
   const createProject = useCreateProject();
 
   return (
-    <main className="min-h-screen px-6 py-12" style={{ background: "var(--paper)" }}>
-      <div className="max-w-2xl mx-auto">
-        <PageHeader
-          title="What are you building?"
-          sub="You'll be set as the project owner automatically. Add skill needs to start recruiting teammates."
-        />
+    <main className="min-h-screen">
+      <div className="pb-wrap">
+        <PageHeader title="Post a project" />
         <ProjectForm
           submitLabel="Post project"
           cancelHref="/browse"

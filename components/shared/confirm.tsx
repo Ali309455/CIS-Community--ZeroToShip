@@ -30,18 +30,18 @@ export function ConfirmButton({
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="pb-fade fixed inset-0 z-[70] bg-[rgba(0,32,72,0.55)]" />
-        <Dialog.Content className="pb-dialog fixed left-1/2 top-1/2 z-[70] w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 shadow-2xl">
+        <Dialog.Overlay className="pb-fade fixed inset-0 z-[70] bg-[rgba(3,10,22,0.6)]" />
+        <Dialog.Content className="pb-dialog fixed left-1/2 top-1/2 z-[70] w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 border bg-surface text-ink p-6 shadow-2xl">
           <Dialog.Title className="text-lg font-bold mb-2" style={{ fontFamily: "var(--font-display)" }}>
             {title}
           </Dialog.Title>
           <Dialog.Description className="text-sm leading-relaxed text-muted-text mb-6">{description}</Dialog.Description>
           <div className="flex justify-end gap-3">
-            <Dialog.Cancel className="px-4 py-2 rounded-lg border text-sm font-medium cursor-pointer">Cancel</Dialog.Cancel>
+            <Dialog.Cancel className="pb-btn pb-btn-line">Cancel</Dialog.Cancel>
             <Dialog.Action
               onClick={onConfirm}
-              className="px-4 py-2 rounded-lg text-sm font-semibold text-white cursor-pointer"
-              style={{ background: "var(--alert)" }}
+              className="pb-btn"
+              style={{ background: "#c4372f", color: "#fff" }}
             >
               {action}
             </Dialog.Action>

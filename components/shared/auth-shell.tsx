@@ -10,8 +10,8 @@ const POINTS = [
 /** Sign-in and sign-up share one layout: brand panel on the left, form on the right. */
 export function AuthShell({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[5fr_6fr] bg-white">
-      <aside className="hidden lg:flex flex-col justify-between gap-12 p-14" style={{ background: "var(--ink)" }}>
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[5fr_6fr] bg-surface dark:bg-background">
+      <aside className="hidden lg:flex flex-col justify-between gap-12 p-14" style={{ background: "var(--brand-navy)" }}>
         <Link href="/" className="self-start"><Logo light height={38} /></Link>
         <div className="max-w-md">
           <h2 className="text-4xl font-bold leading-tight text-white mb-10">{heading}</h2>

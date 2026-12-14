@@ -7,10 +7,10 @@ import { Command } from "cmdk";
 import { Check, ChevronDown, Plus, Search } from "lucide-react";
 
 const trigger =
-  "pb-control flex items-center justify-between gap-2 w-full px-3 h-11 rounded-lg text-sm text-left cursor-pointer";
-const panel = "pb-pop z-[60] rounded-xl bg-white border p-1 shadow-xl";
+  "pb-control flex items-center justify-between gap-2 w-full px-3 h-12  text-sm text-left cursor-pointer";
+const panel = "pb-pop z-[60] bg-surface text-ink border p-1 shadow-xl";
 const item =
-  "flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm cursor-pointer select-none outline-none data-[highlighted]:bg-tint data-[selected=true]:bg-tint";
+  "flex items-center justify-between gap-3  px-3 py-2 text-sm cursor-pointer select-none outline-none data-[highlighted]:bg-raise data-[selected=true]:bg-raise";
 
 export function Select({
   value,

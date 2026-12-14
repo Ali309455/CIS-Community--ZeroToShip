@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle, XCircle, Clock, Check, X } from "lucide-react";
-import { CardSkeleton } from "@/components/shared/ui";
+import { CardSkeleton, PageHeader } from "@/components/shared/ui";
 import { useSentApplications, useReceivedApplications, useAcceptApplication, useRejectApplication } from "@/hooks/use-applications";
 import { formatDate } from "@/lib/format";
 import { useWithdrawApplication } from "@/hooks/use-team";
@@ -18,61 +18,37 @@ const STATUS_ICON: Record<AppStatus, React.ReactNode> = {
 };
 
 const STATUS_COLOR: Record<AppStatus, string> = {
-  pending: "var(--signal)",
+  pending: "var(--signal-text)",
   accepted: "var(--growth)",
   rejected: "var(--alert)",
 };
 
+function StatusNote({ status }: { status: AppStatus }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm font-semibold capitalize shrink-0" style={{ color: STATUS_COLOR[status] }}>
+      {STATUS_ICON[status]}
+      {status}
+    </span>
+  );
+}
+
 function SentCard({ app }: { app: Application }) {
   const withdraw = useWithdrawApplication();
   return (
-    <div
-      className="rounded-xl p-5 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6"
-      style={{ background: "#fff", border: "1px solid var(--line)" }}
-    >
+    <div className="pb-panel p-5 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
       <div className="flex-1 min-w-0">
-        <div className="flex items-start gap-3 mb-2">
-          <div>
-            <Link
-              href={`/projects/${app.projectId}`}
-              className="font-semibold text-sm hover:opacity-60 transition-opacity"
-              style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}
-            >
-              {app.projectTitle}
-            </Link>
-            <div className="flex items-center gap-2 mt-0.5">
-              <span
-                className="text-xs "
-                style={{ fontFamily: "var(--font-mono)", color: "var(--growth)" }}
-              >
-                {app.skill}
-              </span>
-              <span className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>&middot;</span>
-              <span className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
-                {app.roleTitle}
-              </span>
-            </div>
-          </div>
-        </div>
-        {app.note && (
-          <p className="text-xs italic" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
-            &ldquo;{app.note.slice(0, 80)}{app.note.length > 80 ? "…" : ""}&rdquo;
-          </p>
-        )}
-        <p className="text-xs mt-2" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
-          {formatDate(app.appliedAt)}
+        <Link href={`/projects/${app.projectId}`} className="pb-link text-lg font-bold">
+          {app.projectTitle}
+        </Link>
+        <p className="text-sm text-muted-text">
+          {app.roleTitle}, {app.skill}
         </p>
+        {app.note && (
+          <p className="text-sm mt-2 break-words">&ldquo;{app.note.slice(0, 80)}{app.note.length > 80 ? "…" : ""}&rdquo;</p>
+        )}
+        <p className="text-sm text-muted-text mt-2">Applied {formatDate(app.appliedAt)}</p>
       </div>
-      <div
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium capitalize self-start sm:self-center shrink-0"
-        style={{
-          background: `color-mix(in srgb, ${STATUS_COLOR[app.status]} 12%, white)`,
-          color: app.status === "pending" ? "var(--signal-text)" : STATUS_COLOR[app.status],
-        }}
-      >
-        {STATUS_ICON[app.status]}
-        {app.status}
-      </div>
+      <StatusNote status={app.status} />
       {app.status === "pending" && (
         <ConfirmButton
           title="Withdraw application?"
@@ -80,8 +56,7 @@ function SentCard({ app }: { app: Application }) {
           action="Withdraw"
           disabled={withdraw.isPending}
           onConfirm={() => withdraw.mutate(app.id)}
-          className="self-start sm:self-center shrink-0 px-3 h-9 rounded-lg text-sm font-medium border disabled:opacity-60"
-          style={{ color: "var(--alert)" }}
+          className="pb-btn pb-btn-danger self-start sm:self-center shrink-0"
         >
           {withdraw.isPending ? "Withdrawing…" : "Withdraw"}
         </ConfirmButton>
@@ -102,89 +77,31 @@ function ReceivedCard({
   onReject: (id: string) => void;
 }) {
   return (
-    <div
-      className="rounded-xl p-5"
-      style={{ background: "#fff", border: "1px solid var(--line)" }}
-    >
-      <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-3 mb-2">
-            <div>
-              <p className="font-semibold text-sm" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                {app.applicantName}
-              </p>
-              <Link
-                href={`/u/${app.applicantUsername}`}
-                className="text-xs hover:opacity-60 transition-opacity"
-                style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
-              >
-                View profile
-              </Link>
-            </div>
-            {app.status !== "pending" && (
-              <div
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full shrink-0"
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 10,
-                  letterSpacing: "0.06em",
-                  textTransform: "",
-                  background: `${STATUS_COLOR[app.status]}22`,
-                  color: STATUS_COLOR[app.status],
-                  border: `1px solid ${STATUS_COLOR[app.status]}55`,
-                }}
-              >
-                {STATUS_ICON[app.status]}
-                {app.status}
-              </div>
-            )}
-          </div>
-          <div className="flex items-center gap-2 mb-3">
-            <Link
-              href={`/projects/${app.projectId}`}
-              className="text-xs hover:opacity-60 transition-opacity"
-              style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}
-            >
-              {app.projectTitle}
-            </Link>
-            <span className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>&middot;</span>
-            <span
-              className="text-xs px-2 py-0.5 rounded"
-              style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--line)", color: "var(--ink)" }}
-            >
-              {app.skill}
-            </span>
-            <span className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
-              &middot; {app.roleTitle}
-            </span>
-          </div>
-          {app.note && (
-            <p className="text-xs italic mb-3" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
-              &ldquo;{app.note}&rdquo;
-            </p>
-          )}
-          <p className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
-            Applied {formatDate(app.appliedAt)}
-          </p>
+    <div className="pb-panel p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-lg font-bold">{app.applicantName}</p>
+          <Link href={`/u/${app.applicantUsername}`} className="pb-link text-sm underline">
+            View profile
+          </Link>
         </div>
+        {app.status !== "pending" && <StatusNote status={app.status} />}
       </div>
+      <p className="text-sm text-muted-text mt-3">
+        Wants to be {app.roleTitle} ({app.skill}) on{" "}
+        <Link href={`/projects/${app.projectId}`} className="pb-link underline">
+          {app.projectTitle}
+        </Link>
+      </p>
+      {app.note && <p className="text-sm mt-2 break-words">&ldquo;{app.note}&rdquo;</p>}
+      <p className="text-sm text-muted-text mt-2">Applied {formatDate(app.appliedAt)}</p>
       {app.status === "pending" && (
-        <div className="flex gap-2 mt-4 pt-4" style={{ borderTop: "1px solid var(--line)" }}>
-          <button
-            onClick={() => onAccept(app.id)}
-            disabled={busy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-60"
-            style={{ background: "var(--growth)", color: "var(--paper)", fontFamily: "var(--font-body)" }}
-          >
-            <Check size={14} /> Accept
+        <div className="flex gap-2 mt-4">
+          <button onClick={() => onAccept(app.id)} disabled={busy} className="pb-btn pb-btn-signal">
+            <Check size={16} /> Accept
           </button>
-          <button
-            onClick={() => onReject(app.id)}
-            disabled={busy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all hover:opacity-70 disabled:opacity-60"
-            style={{ border: "1px solid var(--alert)", color: "var(--alert)", fontFamily: "var(--font-body)" }}
-          >
-            <X size={14} /> Reject
+          <button onClick={() => onReject(app.id)} disabled={busy} className="pb-btn pb-btn-line">
+            <X size={16} /> Reject
           </button>
         </div>
       )}
@@ -210,107 +127,55 @@ export default function Applications() {
   const sentPending = sentApplications?.filter((a) => a.status === "pending").length ?? 0;
   const receivedPending = receivedApplications?.filter((a) => a.status === "pending").length ?? 0;
 
+  const tabs = [
+    { id: "sent" as const, label: "Sent", count: sentPending },
+    { id: "received" as const, label: "Received", count: receivedPending },
+  ];
+  const list = tab === "sent" ? sentApplications : receivedApplications;
+  const loading = tab === "sent" ? sentLoading : receivedLoading;
+
   return (
-    <main className="min-h-screen px-6 py-12" style={{ background: "var(--paper)" }}>
-      <div className="max-w-3xl mx-auto">
-        <div className="mb-10">
-          <h1 className="text-3xl sm:text-4xl font-semibold mb-1" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-            Applications
-          </h1>
-          <Link href="/dashboard" className="text-xs hover:opacity-60 transition-opacity" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)", textTransform: "", letterSpacing: "0.06em" }}>
-            &larr; Dashboard
-          </Link>
+    <main className="min-h-screen">
+      <div className="pb-wrap max-w-3xl py-10">
+        <PageHeader title="Applications" />
+        <Link href="/dashboard" className="pb-link text-sm underline inline-block mb-6">
+          Back to dashboard
+        </Link>
+
+        <div className="pb-seg mb-6" role="group" aria-label="Which applications">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-pressed={tab === t.id}>
+              {t.label}
+              {t.count > 0 ? ` (${t.count})` : ""}
+            </button>
+          ))}
         </div>
 
-        <div className="flex gap-0 rounded-xl overflow-hidden border mb-8" style={{ borderColor: "var(--line)" }}>
-          <button
-            onClick={() => setTab("sent")}
-            className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-all"
-            style={{
-              fontFamily: "var(--font-body)",
-              background: tab === "sent" ? "var(--ink)" : "#fff",
-              color: tab === "sent" ? "var(--paper)" : "rgba(0,32,72,0.68)",
-            }}
-          >
-            Sent
-            {sentPending > 0 && (
-              <span
-                className="text-xs px-1.5 py-0.5 rounded-full"
-                style={{ fontFamily: "var(--font-mono)", background: "var(--signal)", color: "var(--ink)" }}
-              >
-                {sentPending}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setTab("received")}
-            className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-all"
-            style={{
-              fontFamily: "var(--font-body)",
-              background: tab === "received" ? "var(--ink)" : "#fff",
-              color: tab === "received" ? "var(--paper)" : "rgba(0,32,72,0.68)",
-            }}
-          >
-            Received
-            {receivedPending > 0 && (
-              <span
-                className="text-xs px-1.5 py-0.5 rounded-full"
-                style={{ fontFamily: "var(--font-mono)", background: "var(--alert)", color: "var(--paper)" }}
-              >
-                {receivedPending}
-              </span>
-            )}
-          </button>
-        </div>
-
-        {tab === "sent" ? (
-          <div className="space-y-3">
-            {sentLoading ? (
-              <div className="space-y-3" aria-busy="true">
-                {[0, 1, 2].map((i) => <CardSkeleton key={i} />)}
-              </div>
-            ) : !sentApplications || sentApplications.length === 0 ? (
-              <div className="text-center py-16">
-                <p className="text-lg font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                  No applications yet
-                </p>
-                <p className="text-sm mb-5" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}>
-                  Browse projects to find ones that match your skills.
-                </p>
-                <Link
-                  href="/browse"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold hover:opacity-90"
-                  style={{ background: "var(--signal)", color: "var(--ink)" }}
-                >
+        <div className="space-y-3" aria-busy={loading}>
+          {loading ? (
+            [0, 1, 2].map((i) => <CardSkeleton key={i} />)
+          ) : !list || list.length === 0 ? (
+            <div className="pb-panel p-10 text-center">
+              <p className="text-lg font-bold mb-1">
+                {tab === "sent" ? "No applications yet" : "No applications received"}
+              </p>
+              <p className="text-sm text-muted-text">
+                {tab === "sent" ? "Find a role that matches your skills." : "When students apply to your projects, they'll appear here."}
+              </p>
+              {tab === "sent" && (
+                <Link href="/browse" className="pb-btn pb-btn-signal mt-5">
                   Browse projects
                 </Link>
-              </div>
-            ) : (
-              sentApplications.map((app) => <SentCard key={app.id} app={app} />)
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {receivedLoading ? (
-              <div className="space-y-3" aria-busy="true">
-                {[0, 1, 2].map((i) => <CardSkeleton key={i} />)}
-              </div>
-            ) : !receivedApplications || receivedApplications.length === 0 ? (
-              <div className="text-center py-16">
-                <p className="text-lg font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-                  No applications received
-                </p>
-                <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}>
-                  When students apply to your projects, they&apos;ll appear here.
-                </p>
-              </div>
-            ) : (
-              receivedApplications.map((app) => (
-                <ReceivedCard key={app.id} app={app} onAccept={handleAccept} onReject={handleReject} busy={acceptMutation.isPending || rejectMutation.isPending} />
-              ))
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          ) : tab === "sent" ? (
+            list.map((app) => <SentCard key={app.id} app={app} />)
+          ) : (
+            list.map((app) => (
+              <ReceivedCard key={app.id} app={app} onAccept={handleAccept} onReject={handleReject} busy={acceptMutation.isPending || rejectMutation.isPending} />
+            ))
+          )}
+        </div>
       </div>
     </main>
   );

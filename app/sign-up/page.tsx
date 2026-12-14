@@ -91,7 +91,7 @@ export default function SignUp() {
     }
   };
 
-  const inputBase = "pb-control w-full px-3 h-11 rounded-lg text-sm";
+  const inputBase = "pb-control w-full px-3 h-11 rounded-sm text-sm";
   const inputStyle = {};
 
   return (
@@ -104,7 +104,7 @@ export default function SignUp() {
                   style={{
                     fontFamily: "var(--font-mono)",
                     background: step >= s ? (step > s ? "var(--growth)" : "var(--signal)") : "var(--line)",
-                    color: step >= s ? "var(--ink)" : "rgba(0,32,72,0.64)",
+                    color: step >= s ? "var(--on-signal)" : "var(--muted-foreground)",
                   }}
                 >
                   {step > s ? <Check size={11} strokeWidth={3} /> : s}
@@ -113,7 +113,7 @@ export default function SignUp() {
                   className="text-xs "
                   style={{
                     fontFamily: "var(--font-mono)",
-                    color: step === s ? "var(--ink)" : "rgba(0,32,72,0.64)",
+                    color: step === s ? "var(--ink)" : "var(--muted-foreground)",
                   }}
                 >
                   {s === 1 ? "Your info" : "Password"}
@@ -142,7 +142,7 @@ export default function SignUp() {
             </h1>
             <p
               className="text-sm mb-8"
-              style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}
+              style={{ fontFamily: "var(--font-body)", color: "var(--muted-foreground)" }}
             >
               {step === 1
                 ? "It takes about a minute."
@@ -154,15 +154,15 @@ export default function SignUp() {
                 <div className="grid grid-cols-2 gap-3 mb-6">
                   <button
                     onClick={() => authService.loginWithGoogle()}
-                    className="flex items-center justify-center gap-2.5 py-3 rounded-lg text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline"
-                    style={{ borderColor: "var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)", background: "#fff" }}
+                    className="flex items-center justify-center gap-2.5 py-3 rounded-sm text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline"
+                    style={{ borderColor: "var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)", background: "var(--surface)" }}
                   >
                     <GoogleIcon /> Google
                   </button>
                   <button
                     onClick={() => authService.loginWithGitHub()}
-                    className="flex items-center justify-center gap-2.5 py-3 rounded-lg text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline"
-                    style={{ borderColor: "var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)", background: "#fff" }}
+                    className="flex items-center justify-center gap-2.5 py-3 rounded-sm text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline"
+                    style={{ borderColor: "var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)", background: "var(--surface)" }}
                   >
                     <GithubIcon /> GitHub
                   </button>
@@ -170,7 +170,7 @@ export default function SignUp() {
 
                 <div className="flex items-center gap-3 mb-6">
                   <div className="flex-1 h-px" style={{ background: "var(--line)" }} />
-                  <span className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
+                  <span className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "var(--muted-foreground)" }}>
                     or with email
                   </span>
                   <div className="flex-1 h-px" style={{ background: "var(--line)" }} />
@@ -180,7 +180,7 @@ export default function SignUp() {
 
             {error && (
               <div
-                className="rounded-lg px-4 py-3 mb-5 text-sm"
+                className="rounded-sm px-4 py-3 mb-5 text-sm"
                 style={{ background: "rgba(196,55,47,0.1)", border: "1px solid rgba(196,55,47,0.3)", color: "var(--alert)", fontFamily: "var(--font-body)" }}
               >
                 {error}
@@ -238,8 +238,8 @@ export default function SignUp() {
 
                 <button
                   type="submit"
-                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-lg text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline"
-                  style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
+                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-sm text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline"
+                  style={{ background: "var(--signal)", color: "var(--on-signal)", fontFamily: "var(--font-body)" }}
                 >
                   Continue <ArrowRight size={15} />
                 </button>
@@ -249,12 +249,12 @@ export default function SignUp() {
             {step === 2 && (
               <form onSubmit={handleStep2} className="space-y-4">
                 <div
-                  className="rounded-lg px-4 py-3 flex items-center gap-3"
+                  className="rounded-sm px-4 py-3 flex items-center gap-3"
                   style={{ background: "rgba(31,122,90,0.08)", border: "1px solid rgba(31,122,90,0.25)" }}
                 >
                   <div
                     className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
-                    style={{ background: "var(--signal)", fontFamily: "var(--font-mono)", color: "var(--ink)" }}
+                    style={{ background: "var(--signal)", fontFamily: "var(--font-mono)", color: "var(--on-signal)" }}
                   >
                     {name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
                   </div>
@@ -262,7 +262,7 @@ export default function SignUp() {
                     <p className="text-sm font-semibold truncate" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                       {name}
                     </p>
-                    <p className="text-xs truncate" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)", textTransform: "", letterSpacing: "0.04em" }}>
+                    <p className="text-xs truncate" style={{ fontFamily: "var(--font-mono)", color: "var(--muted-foreground)", textTransform: "", letterSpacing: "0.04em" }}>
                       {university} &middot; {email}
                     </p>
                   </div>
@@ -270,7 +270,7 @@ export default function SignUp() {
                     type="button"
                     onClick={() => { setStep(1); setError(""); }}
                     className="ml-auto text-xs transition-opacity hover:opacity-60 shrink-0"
-                    style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
+                    style={{ fontFamily: "var(--font-mono)", color: "var(--muted-foreground)" }}
                   >
                     Edit
                   </button>
@@ -295,7 +295,7 @@ export default function SignUp() {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded transition-opacity hover:opacity-60"
-                      style={{ color: "rgba(0,32,72,0.64)" }}
+                      style={{ color: "var(--muted-foreground)" }}
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                       {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -326,8 +326,8 @@ export default function SignUp() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-lg text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60 focus-visible:outline"
-                  style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
+                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-sm text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60 focus-visible:outline"
+                  style={{ background: "var(--signal)", color: "var(--on-signal)", fontFamily: "var(--font-body)" }}
                 >
                   {loading ? (
                     <span className="flex items-center gap-2">
@@ -344,7 +344,7 @@ export default function SignUp() {
 
                 <p
                   className="text-xs text-center leading-relaxed"
-                  style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}
+                  style={{ fontFamily: "var(--font-body)", color: "var(--muted-foreground)" }}
                 >
                   Your email is never shown on your public profile.
                 </p>
@@ -352,7 +352,7 @@ export default function SignUp() {
             )}
           </motion.div>
 
-          <p className="text-sm text-center mt-8" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
+          <p className="text-sm text-center mt-8" style={{ fontFamily: "var(--font-body)", color: "var(--muted-foreground)" }}>
             Already have an account?{" "}
             <Link href="/sign-in" className="font-semibold transition-opacity hover:opacity-60" style={{ color: "var(--ink)" }}>
               Sign in
