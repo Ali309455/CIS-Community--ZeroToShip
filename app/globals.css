@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -42,42 +44,48 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-display: 'Space Grotesk', sans-serif;
-  --font-body: 'Inter', sans-serif;
+  --color-signal: var(--signal);
+  --color-muted-text: var(--muted-foreground);
+  --color-tint: var(--tint);
 }
 
 :root {
   --font-size: 16px;
-  --background: #F3F5F1;
-  --foreground: #16213E;
+  --background: #F6F7FB;
+  --foreground: #002048;
 
-  --ink: #16213E;
-  --paper: #F3F5F1;
-  --signal: #E8A33D;
-  --growth: #5C8A66;
-  --alert: #C15B4A;
-  --line: #D8DAD2;
+  --ink: #002048;
+  --paper: #F6F7FB;
+  --signal: #F87808;
+  --signal-text: #B4500A;
+  --growth: #1F7A5A;
+  --alert: #C4372F;
+  --line: #E1E6EF;
+  --tint: #FFF1E2;
+  --font-display: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --font-mono: var(--font-body);
   --card: #ffffff;
-  --card-foreground: #16213E;
+  --card-foreground: #002048;
   --popover: #ffffff;
-  --popover-foreground: #16213E;
-  --primary: #E8A33D;
-  --primary-foreground: #16213E;
-  --secondary: #F3F5F1;
-  --secondary-foreground: #16213E;
-  --muted: #D8DAD2;
-  --muted-foreground: #5a6070;
-  --accent: #5C8A66;
+  --popover-foreground: #002048;
+  --primary: #F87808;
+  --primary-foreground: #002048;
+  --secondary: #F6F7FB;
+  --secondary-foreground: #002048;
+  --muted: #E1E6EF;
+  --muted-foreground: #55617A;
+  --accent: #1F7A5A;
   --accent-foreground: #ffffff;
-  --destructive: #C15B4A;
+  --destructive: #C4372F;
   --destructive-foreground: #ffffff;
-  --border: #D8DAD2;
+  --border: #E1E6EF;
   --input: transparent;
   --input-background: #f3f3f5;
   --switch-background: #cbced4;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: oklch(0.708 0 0);
+  --ring: #F87808;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -137,13 +145,13 @@
 }
 
 .pb-shimmer {
-  background: linear-gradient(90deg, rgba(22, 33, 62, 0.07) 25%, rgba(22, 33, 62, 0.15) 37%, rgba(22, 33, 62, 0.07) 63%);
+  background: linear-gradient(90deg, rgba(0, 32, 72, 0.07) 25%, rgba(0, 32, 72, 0.15) 37%, rgba(0, 32, 72, 0.07) 63%);
   background-size: 1000px 100%;
   animation: pb-shimmer 1.4s ease-in-out infinite;
 }
 
 .pb-shimmer-dark {
-  background: linear-gradient(90deg, rgba(243, 245, 241, 0.06) 25%, rgba(243, 245, 241, 0.15) 37%, rgba(243, 245, 241, 0.06) 63%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 25%, rgba(255, 255, 255, 0.15) 37%, rgba(255, 255, 255, 0.06) 63%);
   background-size: 1000px 100%;
   animation: pb-shimmer 1.4s ease-in-out infinite;
 }
@@ -202,4 +210,74 @@
     font-weight: var(--font-weight-normal);
     line-height: 1.5;
   }
+}
+
+body { font-family: var(--font-body); }
+h1, h2 { letter-spacing: -0.02em; }
+button:not(:disabled) { cursor: pointer; }
+
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+.pb-control {
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.pb-control:hover { border-color: #c3ccdb; }
+.pb-control:focus, .pb-control[data-state="open"] {
+  outline: none;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px rgba(248, 120, 8, 0.18);
+}
+
+.pb-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+a.pb-card:hover { border-color: #c3ccdb; box-shadow: 0 10px 30px -18px rgba(0, 32, 72, 0.4); }
+
+.pb-pop { animation: pb-pop 0.14s ease-out; }
+.pb-fade { animation: pb-fade 0.16s ease-out; }
+.pb-dialog { animation: pb-fade 0.16s ease-out; }
+@keyframes pb-pop { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes pb-fade { from { opacity: 0; } }
+
+/* Logo loader: two people join, then the code symbol appears. */
+.pb-loader { position: relative; }
+.pb-loader img { position: absolute; inset: 0; width: 100%; height: 100%; animation: 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.pb-loader-navy { animation-name: pb-join-left !important; }
+.pb-loader-orange { animation-name: pb-join-right !important; }
+.pb-loader-code { animation-name: pb-code !important; }
+@keyframes pb-join-left {
+  0% { opacity: 0; transform: translateX(-22%); }
+  30%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes pb-join-right {
+  0%, 8% { opacity: 0; transform: translateX(22%); }
+  38%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes pb-code {
+  0%, 36% { opacity: 0; transform: scale(0.6); }
+  54%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+
+.pb-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  transition: opacity 0.35s ease;
+}
+.pb-splash-out { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-loader img { animation: none !important; }
 }

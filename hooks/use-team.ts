@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 
@@ -9,7 +10,7 @@ function useWrite<T>(run: (input: T) => Promise<unknown>) {
   return useMutation({
     mutationFn: run,
     onSuccess: () => void queryClient.invalidateQueries(),
-    onError: (error: Error) => alert(error.message),
+    onError: (error: Error) => toast.error(error.message),
   });
 }
 
@@ -18,10 +19,11 @@ export function useDeleteProject(projectId: string) {
   return useMutation({
     mutationFn: () => apiClient(`/api/projects/${projectId}`, { method: "DELETE" }),
     onSuccess: () => {
+      toast.success("Project deleted");
       queryClient.removeQueries({ queryKey: ["projects", "detail", projectId] });
       void queryClient.invalidateQueries();
     },
-    onError: (error: Error) => alert(error.message),
+    onError: (error: Error) => toast.error(error.message),
   });
 }
 

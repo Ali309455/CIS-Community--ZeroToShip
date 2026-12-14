@@ -11,10 +11,10 @@ import type { ProjectStatus } from "@/lib/models";
 
 const FEED_TABS = ["My University", "All Universities"] as const;
 const STATUS_FILTERS: { value: ProjectStatus | "all"; label: string }[] = [
-  { value: "all", label: "ALL" },
-  { value: "recruiting", label: "RECRUITING NOW" },
-  { value: "in_progress", label: "IN PROGRESS" },
-  { value: "completed", label: "COMPLETED" },
+  { value: "all", label: "All" },
+  { value: "recruiting", label: "Recruiting now" },
+  { value: "in_progress", label: "In progress" },
+  { value: "completed", label: "Completed" },
 ];
 
 export default function Dashboard() {
@@ -37,9 +37,6 @@ export default function Dashboard() {
       <div className="max-w-6xl mx-auto">
 
         <div className="mb-10">
-          <p className="text-[11px] tracking-[0.12em] uppercase mb-2" style={{ fontFamily: "var(--font-mono)", color: "var(--growth)" }}>
-            Dashboard
-          </p>
           {authLoading ? (
             <Skeleton className="h-9 sm:h-10 w-56" />
           ) : (
@@ -64,7 +61,7 @@ export default function Dashboard() {
               style={{ background: "#fff", border: "1px solid var(--line)" }}
             >
               <div className="flex items-center justify-between">
-                <p className="text-[11px] tracking-[0.06em] uppercase" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.45)" }}>
+                <p className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
                   {label}
                 </p>
                 <Icon size={15} style={{ color }} />
@@ -83,14 +80,14 @@ export default function Dashboard() {
             className="flex items-center gap-4 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-md"
             style={{ background: "var(--signal)", border: "1px solid transparent" }}
           >
-            <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: "rgba(22,33,62,0.12)" }}>
+            <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: "rgba(0,32,72,0.12)" }}>
               <Plus size={20} color="var(--ink)" />
             </div>
             <div>
               <p className="font-semibold text-sm" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                 Post a new project
               </p>
-              <p className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.6)" }}>
+              <p className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
                 Start recruiting teammates
               </p>
             </div>
@@ -100,14 +97,14 @@ export default function Dashboard() {
             className="flex items-center gap-4 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-md"
             style={{ background: "#fff", border: "1px solid var(--line)" }}
           >
-            <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: "rgba(22,33,62,0.06)" }}>
+            <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: "rgba(0,32,72,0.06)" }}>
               <ClipboardList size={20} color="var(--ink)" />
             </div>
             <div>
               <p className="font-semibold text-sm" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                 Review applications
               </p>
-              <p className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.45)" }}>
+              <p className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}>
                 {statsLoading ? <Skeleton className="h-3 w-28 inline-block" /> : `${pendingReceived} pending to review`}
               </p>
             </div>
@@ -117,16 +114,16 @@ export default function Dashboard() {
         <div style={{ height: 1, background: "var(--line)", marginBottom: 40 }} />
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-8">
-          <div className="flex rounded-lg overflow-hidden border shrink-0" style={{ borderColor: "var(--line)" }}>
+          <div className="flex self-start rounded-lg overflow-hidden border shrink-0" style={{ borderColor: "var(--line)" }}>
             {FEED_TABS.map((tab) => (
               <button
                 key={tab}
                 onClick={() => setFeedTab(tab)}
-                className="px-4 py-2 text-[11px] tracking-[0.06em] uppercase transition-all"
+                className="px-4 py-2 text-xs transition-all"
                 style={{
                   fontFamily: "var(--font-mono)",
                   background: feedTab === tab ? "var(--ink)" : "#fff",
-                  color: feedTab === tab ? "var(--paper)" : "rgba(22,33,62,0.5)",
+                  color: feedTab === tab ? "var(--paper)" : "rgba(0,32,72,0.68)",
                 }}
               >
                 {tab}
@@ -138,11 +135,11 @@ export default function Dashboard() {
               <button
                 key={value}
                 onClick={() => setStatusFilter(value)}
-                className="text-[10px] tracking-[0.08em] px-3 py-1.5 rounded-full transition-all"
+                className="text-xs px-3 py-1.5 rounded-full transition-all"
                 style={{
                   fontFamily: "var(--font-mono)",
                   background: statusFilter === value ? "var(--signal)" : "transparent",
-                  color: statusFilter === value ? "var(--ink)" : "rgba(22,33,62,0.5)",
+                  color: statusFilter === value ? "var(--ink)" : "rgba(0,32,72,0.68)",
                   border: `1px solid ${statusFilter === value ? "var(--signal)" : "var(--line)"}`,
                 }}
               >
@@ -159,7 +156,7 @@ export default function Dashboard() {
             <p className="text-xl font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
               No projects match this filter.
             </p>
-            <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.45)" }}>
+            <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}>
               Try switching to All Universities or clearing the status filter.
             </p>
           </div>

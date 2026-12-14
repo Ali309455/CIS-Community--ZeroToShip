@@ -91,8 +91,8 @@ export const STATUS_META: Record<
   ProjectStatus,
   { label: string; bg: string; fg: string }
 > = {
-  idea:        { label: "IDEA",        bg: "var(--line)",   fg: "var(--ink)" },
-  in_progress: { label: "IN PROGRESS", bg: "var(--growth)", fg: "var(--paper)" },
-  recruiting:  { label: "RECRUITING",  bg: "var(--signal)", fg: "var(--ink)" },
-  completed:   { label: "COMPLETED",   bg: "var(--ink)",    fg: "var(--paper)" },
+  idea:        { label: "Idea",        bg: "#EEF1F6", fg: "var(--ink)" },
+  in_progress: { label: "In progress", bg: "#E5EDF9", fg: "#1D4A8F" },
+  recruiting:  { label: "Recruiting",  bg: "var(--tint)", fg: "var(--signal-text)" },
+  completed:   { label: "Completed",   bg: "#E3F2EC", fg: "var(--growth)" },
 };

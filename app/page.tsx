@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Logo } from "@/components/shared/brand";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowRight, Layers, Tag, Users, Menu, X } from "lucide-react";
@@ -39,27 +40,20 @@ function LandingNav() {
     <header
       className="fixed top-0 inset-x-0 z-50 transition-all duration-300"
       style={{
-        background: scrolled ? "rgba(22,33,62,0.92)" : "transparent",
+        background: scrolled ? "rgba(0,32,72,0.94)" : "transparent",
         backdropFilter: scrolled ? "blur(12px)" : "none",
-        borderBottom: scrolled ? "1px solid rgba(243,245,241,0.1)" : "none",
+        borderBottom: scrolled ? "1px solid rgba(255,255,255,0.1)" : "none",
       }}
     >
       <nav className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded flex items-center justify-center" style={{ background: "var(--signal)" }}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink)", fontWeight: 700 }}>PB</span>
-          </div>
-          <span className="text-base font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}>
-            PeerBuild
-          </span>
-        </div>
+        <Logo light height={34} />
         <div className="hidden md:flex items-center gap-6">
-          <Link href="/browse" className="text-sm font-medium transition-opacity hover:opacity-60" style={{ color: "rgba(243,245,241,0.8)" }}>
+          <Link href="/browse" className="text-sm font-medium transition-opacity hover:opacity-60" style={{ color: "rgba(255,255,255,0.8)" }}>
             Browse Projects
           </Link>
           <Link
             href="/sign-in"
-            className="text-sm font-medium px-4 py-2 rounded-full transition-all hover:opacity-90"
+            className="text-sm font-medium px-4 py-2 rounded-lg transition-all hover:opacity-90"
             style={{ background: "var(--signal)", color: "var(--ink)" }}
           >
             Sign In
@@ -70,9 +64,9 @@ function LandingNav() {
         </button>
       </nav>
       {open && (
-        <div className="md:hidden px-6 py-4 flex flex-col gap-3" style={{ background: "var(--ink)", borderTop: "1px solid rgba(243,245,241,0.1)" }}>
+        <div className="md:hidden px-6 py-4 flex flex-col gap-3" style={{ background: "var(--ink)", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
           <Link href="/browse" className="text-sm" style={{ color: "var(--paper)" }}>Browse Projects</Link>
-          <Link href="/sign-in" className="text-sm px-4 py-2 rounded-full text-center" style={{ background: "var(--signal)", color: "var(--ink)" }}>Sign In</Link>
+          <Link href="/sign-in" className="text-sm px-4 py-2 rounded-lg text-center" style={{ background: "var(--signal)", color: "var(--ink)" }}>Sign In</Link>
         </div>
       )}
     </header>
@@ -93,7 +87,7 @@ export default function Landing() {
       <LandingNav />
 
       <section
-        className="relative min-h-screen flex flex-col justify-center pt-24 pb-20 px-6 overflow-hidden"
+        className="relative flex flex-col justify-center pt-32 pb-20 px-6 overflow-hidden"
         style={{ background: "var(--ink)" }}
       >
         <div
@@ -109,33 +103,27 @@ export default function Landing() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           >
-            <p
-              className="text-[11px] tracking-[0.14em] uppercase mb-5"
-              style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}
-            >
-              Campus Project Directory
-            </p>
             <h1
-              className="text-5xl sm:text-6xl lg:text-7xl font-semibold leading-[1.05] mb-6 max-w-3xl"
+              className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] mb-6 max-w-3xl"
               style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}
             >
               Find the project that needs exactly your skill.
             </h1>
-            <p className="text-lg leading-relaxed mb-10 max-w-xl" style={{ fontFamily: "var(--font-body)", color: "rgba(243,245,241,0.6)" }}>
+            <p className="text-lg leading-relaxed mb-10 max-w-xl" style={{ fontFamily: "var(--font-body)", color: "rgba(255,255,255,0.6)" }}>
               PeerBuild is a live directory of student side-projects. Post your team, tag what you need, and watch collaborators find you.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/sign-up"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold transition-all hover:opacity-90 focus-visible:outline"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold transition-all hover:opacity-90 focus-visible:outline"
                 style={{ background: "var(--signal)", color: "var(--ink)" }}
               >
                 Create your project <ArrowRight size={16} />
               </Link>
               <Link
                 href="/browse"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-medium transition-all hover:opacity-70 focus-visible:outline"
-                style={{ border: "1px solid rgba(243,245,241,0.25)", color: "var(--paper)" }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-medium transition-all hover:opacity-70 focus-visible:outline"
+                style={{ border: "1px solid rgba(255,255,255,0.25)", color: "var(--paper)" }}
               >
                 Browse without account
               </Link>
@@ -148,7 +136,7 @@ export default function Landing() {
             transition={{ duration: 0.6, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="mt-20"
           >
-<p className="text-[10px] tracking-[0.12em] uppercase mb-4" style={{ fontFamily: "var(--font-mono)", color: "rgba(243,245,241,0.35)" }}>
+<p className="text-xs mb-4" style={{ fontFamily: "var(--font-mono)", color: "rgba(255,255,255,0.66)" }}>
                 Recruiting now
               </p>
               {recruitingLoading ? (
@@ -167,7 +155,7 @@ export default function Landing() {
                       <Link
                         href={`/projects/${p.id}`}
                         className="block rounded-xl p-4 transition-all hover:-translate-y-0.5"
-                        style={{ background: "rgba(243,245,241,0.06)", border: "1px solid rgba(243,245,241,0.1)" }}
+                        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)" }}
                       >
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <h3 className="font-semibold text-sm" style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}>
@@ -175,18 +163,18 @@ export default function Landing() {
                           </h3>
                           <StatusBadge status={p.status} />
                         </div>
-                        <p className="text-xs mb-3 leading-relaxed" style={{ color: "rgba(243,245,241,0.45)", fontFamily: "var(--font-body)" }}>
-                          {p.description.slice(0, 90)}…
+                        <p className="text-sm mb-3 leading-relaxed line-clamp-2" style={{ color: "rgba(255,255,255,0.66)", fontFamily: "var(--font-body)" }}>
+                          {p.description}
                         </p>
                         <div className="flex flex-wrap gap-1.5 mb-3">
                           {p.skills.slice(0, 3).map((s) => (
-                            <span key={s} className="text-[10px] tracking-[0.04em] px-2 py-0.5 rounded"
-                              style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--growth)", color: "var(--growth)" }}>
-                              {s.toUpperCase()}
+                            <span key={s} className="text-xs px-2 py-0.5 rounded"
+                              style={{ fontFamily: "var(--font-mono)", background: "rgba(255,255,255,0.1)", color: "#fff" }}>
+                              {s}
                             </span>
                           ))}
                         </div>
-                        <p className="text-[11px]" style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}>
+                        <p className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}>
                           {p.spotsOpen} spot{p.spotsOpen !== 1 ? "s" : ""} open
                         </p>
                       </Link>
@@ -202,9 +190,6 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto">
           <StaggerReveal>
             <RevealItem>
-              <p className="text-[11px] tracking-[0.12em] uppercase mb-3" style={{ fontFamily: "var(--font-mono)", color: "var(--growth)" }}>
-                How it works
-              </p>
               <h2 className="text-3xl sm:text-4xl font-semibold mb-16 max-w-lg" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                 Three things, all at once.
               </h2>
@@ -218,7 +203,7 @@ export default function Landing() {
                   <h3 className="text-lg font-semibold mb-3" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                     {title}
                   </h3>
-                  <p className="text-sm leading-relaxed" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.58)" }}>
+                  <p className="text-sm leading-relaxed" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
                     {body}
                   </p>
                 </RevealItem>
@@ -232,13 +217,10 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto">
           <StaggerReveal>
             <RevealItem>
-              <p className="text-[11px] tracking-[0.12em] uppercase mb-3" style={{ fontFamily: "var(--font-mono)", color: "var(--growth)" }}>
-                Browse by skill
-              </p>
               <h2 className="text-3xl sm:text-4xl font-semibold mb-3" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                 Jump straight to what you know.
               </h2>
-              <p className="text-sm mb-10 max-w-md" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>
+              <p className="text-sm mb-10 max-w-md" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
                 Each tag filters the full directory to projects with an open spot in that skill.
               </p>
             </RevealItem>
@@ -258,7 +240,7 @@ export default function Landing() {
             <RevealItem>
               <Link
                 href="/browse"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold transition-all hover:opacity-90 focus-visible:outline"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold transition-all hover:opacity-90 focus-visible:outline"
                 style={{ background: "var(--signal)", color: "var(--ink)" }}
               >
                 Browse all projects <ArrowRight size={16} />
@@ -272,9 +254,6 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto">
           <StaggerReveal>
             <RevealItem>
-              <p className="text-[11px] tracking-[0.12em] uppercase mb-3" style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}>
-                Live directory
-              </p>
               <h2 className="text-3xl sm:text-4xl font-semibold mb-12" style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}>
                 What&apos;s building right now.
               </h2>
@@ -292,7 +271,7 @@ export default function Landing() {
           <div className="mt-10 text-center">
             <Link
               href="/browse"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold transition-all hover:opacity-90"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
               style={{ background: "var(--signal)", color: "var(--ink)" }}
             >
               See all projects <ArrowRight size={16} />
@@ -309,26 +288,23 @@ export default function Landing() {
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           >
-            <p className="text-[11px] tracking-[0.12em] uppercase mb-4" style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}>
-              Ready to build?
-            </p>
             <h2 className="text-4xl sm:text-5xl font-semibold mb-5 leading-tight" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
               Your next teammate is already on campus.
             </h2>
-            <p className="text-base mb-10 leading-relaxed" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>
+            <p className="text-base mb-10 leading-relaxed" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
               Post your project in under five minutes. No pitch deck required.
             </p>
             <div className="flex flex-wrap gap-3 justify-center">
               <Link
                 href="/sign-up"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold transition-all hover:opacity-90"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
                 style={{ background: "var(--signal)", color: "var(--ink)" }}
               >
                 Create account <ArrowRight size={16} />
               </Link>
               <Link
                 href="/browse"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-medium transition-all hover:opacity-70"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg text-sm font-medium transition-all hover:opacity-70"
                 style={{ border: "1px solid var(--line)", color: "var(--ink)" }}
               >
                 Browse first

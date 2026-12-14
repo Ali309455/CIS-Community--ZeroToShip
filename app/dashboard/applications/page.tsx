@@ -1,5 +1,7 @@
 "use client";
 
+import { ConfirmButton } from "@/components/shared/confirm";
+import { toast } from "sonner";
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle, XCircle, Clock, Check, X } from "lucide-react";
@@ -40,53 +42,49 @@ function SentCard({ app }: { app: Application }) {
             </Link>
             <div className="flex items-center gap-2 mt-0.5">
               <span
-                className="text-[10px] tracking-[0.04em] uppercase"
+                className="text-xs "
                 style={{ fontFamily: "var(--font-mono)", color: "var(--growth)" }}
               >
                 {app.skill}
               </span>
-              <span className="text-[10px]" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.35)" }}>&middot;</span>
-              <span className="text-[10px]" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.45)" }}>
+              <span className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>&middot;</span>
+              <span className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
                 {app.roleTitle}
               </span>
             </div>
           </div>
         </div>
         {app.note && (
-          <p className="text-xs italic" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>
+          <p className="text-xs italic" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
             &ldquo;{app.note.slice(0, 80)}{app.note.length > 80 ? "…" : ""}&rdquo;
           </p>
         )}
-        <p className="text-[10px] mt-2" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.35)" }}>
+        <p className="text-xs mt-2" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
           {formatDate(app.appliedAt)}
         </p>
       </div>
       <div
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full self-start sm:self-center shrink-0"
+        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium capitalize self-start sm:self-center shrink-0"
         style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: 10,
-          letterSpacing: "0.06em",
-          textTransform: "uppercase",
-          background: `${STATUS_COLOR[app.status]}22`,
-          color: STATUS_COLOR[app.status],
-          border: `1px solid ${STATUS_COLOR[app.status]}55`,
+          background: `color-mix(in srgb, ${STATUS_COLOR[app.status]} 12%, white)`,
+          color: app.status === "pending" ? "var(--signal-text)" : STATUS_COLOR[app.status],
         }}
       >
         {STATUS_ICON[app.status]}
         {app.status}
       </div>
       {app.status === "pending" && (
-        <button
+        <ConfirmButton
+          title="Withdraw application?"
+          description={`The owner of "${app.projectTitle}" will no longer see your application.`}
+          action="Withdraw"
           disabled={withdraw.isPending}
-          onClick={() => {
-            if (window.confirm(`Withdraw your application to "${app.projectTitle}"?`)) withdraw.mutate(app.id);
-          }}
-          className="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-full text-xs hover:opacity-70 disabled:opacity-60"
-          style={{ border: "1px solid var(--alert)", color: "var(--alert)" }}
+          onConfirm={() => withdraw.mutate(app.id)}
+          className="self-start sm:self-center shrink-0 px-3 h-9 rounded-lg text-sm font-medium border disabled:opacity-60"
+          style={{ color: "var(--alert)" }}
         >
           {withdraw.isPending ? "Withdrawing…" : "Withdraw"}
-        </button>
+        </ConfirmButton>
       )}
     </div>
   );
@@ -117,8 +115,8 @@ function ReceivedCard({
               </p>
               <Link
                 href={`/u/${app.applicantUsername}`}
-                className="text-[10px] hover:opacity-60 transition-opacity"
-                style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.45)" }}
+                className="text-xs hover:opacity-60 transition-opacity"
+                style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
               >
                 View profile
               </Link>
@@ -130,7 +128,7 @@ function ReceivedCard({
                   fontFamily: "var(--font-mono)",
                   fontSize: 10,
                   letterSpacing: "0.06em",
-                  textTransform: "uppercase",
+                  textTransform: "",
                   background: `${STATUS_COLOR[app.status]}22`,
                   color: STATUS_COLOR[app.status],
                   border: `1px solid ${STATUS_COLOR[app.status]}55`,
@@ -144,28 +142,28 @@ function ReceivedCard({
           <div className="flex items-center gap-2 mb-3">
             <Link
               href={`/projects/${app.projectId}`}
-              className="text-[10px] tracking-[0.04em] uppercase hover:opacity-60 transition-opacity"
+              className="text-xs hover:opacity-60 transition-opacity"
               style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}
             >
               {app.projectTitle}
             </Link>
-            <span className="text-[10px]" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.35)" }}>&middot;</span>
+            <span className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>&middot;</span>
             <span
-              className="text-[10px] tracking-[0.04em] uppercase px-2 py-0.5 rounded"
-              style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--growth)", color: "var(--growth)" }}
+              className="text-xs px-2 py-0.5 rounded"
+              style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--line)", color: "var(--ink)" }}
             >
               {app.skill}
             </span>
-            <span className="text-[10px]" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.45)" }}>
+            <span className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
               &middot; {app.roleTitle}
             </span>
           </div>
           {app.note && (
-            <p className="text-xs italic mb-3" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.55)" }}>
+            <p className="text-xs italic mb-3" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
               &ldquo;{app.note}&rdquo;
             </p>
           )}
-          <p className="text-[10px]" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.35)" }}>
+          <p className="text-xs" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
             Applied {formatDate(app.appliedAt)}
           </p>
         </div>
@@ -175,7 +173,7 @@ function ReceivedCard({
           <button
             onClick={() => onAccept(app.id)}
             disabled={busy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-60"
             style={{ background: "var(--growth)", color: "var(--paper)", fontFamily: "var(--font-body)" }}
           >
             <Check size={14} /> Accept
@@ -183,7 +181,7 @@ function ReceivedCard({
           <button
             onClick={() => onReject(app.id)}
             disabled={busy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all hover:opacity-70 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all hover:opacity-70 disabled:opacity-60"
             style={{ border: "1px solid var(--alert)", color: "var(--alert)", fontFamily: "var(--font-body)" }}
           >
             <X size={14} /> Reject
@@ -202,11 +200,11 @@ export default function Applications() {
   const rejectMutation = useRejectApplication();
 
   const handleAccept = (id: string) => {
-    acceptMutation.mutate(id, { onError: (error) => alert(error.message) });
+    acceptMutation.mutate(id, { onError: (error) => toast.error(error.message) });
   };
 
   const handleReject = (id: string) => {
-    rejectMutation.mutate(id, { onError: (error) => alert(error.message) });
+    rejectMutation.mutate(id, { onError: (error) => toast.error(error.message) });
   };
 
   const sentPending = sentApplications?.filter((a) => a.status === "pending").length ?? 0;
@@ -216,13 +214,10 @@ export default function Applications() {
     <main className="min-h-screen px-6 py-12" style={{ background: "var(--paper)" }}>
       <div className="max-w-3xl mx-auto">
         <div className="mb-10">
-          <p className="text-[11px] tracking-[0.12em] uppercase mb-2" style={{ fontFamily: "var(--font-mono)", color: "var(--growth)" }}>
-            Dashboard
-          </p>
           <h1 className="text-3xl sm:text-4xl font-semibold mb-1" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
             Applications
           </h1>
-          <Link href="/dashboard" className="text-[11px] hover:opacity-60 transition-opacity" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          <Link href="/dashboard" className="text-xs hover:opacity-60 transition-opacity" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)", textTransform: "", letterSpacing: "0.06em" }}>
             &larr; Dashboard
           </Link>
         </div>
@@ -234,13 +229,13 @@ export default function Applications() {
             style={{
               fontFamily: "var(--font-body)",
               background: tab === "sent" ? "var(--ink)" : "#fff",
-              color: tab === "sent" ? "var(--paper)" : "rgba(22,33,62,0.5)",
+              color: tab === "sent" ? "var(--paper)" : "rgba(0,32,72,0.68)",
             }}
           >
             Sent
             {sentPending > 0 && (
               <span
-                className="text-[10px] px-1.5 py-0.5 rounded-full"
+                className="text-xs px-1.5 py-0.5 rounded-full"
                 style={{ fontFamily: "var(--font-mono)", background: "var(--signal)", color: "var(--ink)" }}
               >
                 {sentPending}
@@ -253,13 +248,13 @@ export default function Applications() {
             style={{
               fontFamily: "var(--font-body)",
               background: tab === "received" ? "var(--ink)" : "#fff",
-              color: tab === "received" ? "var(--paper)" : "rgba(22,33,62,0.5)",
+              color: tab === "received" ? "var(--paper)" : "rgba(0,32,72,0.68)",
             }}
           >
             Received
             {receivedPending > 0 && (
               <span
-                className="text-[10px] px-1.5 py-0.5 rounded-full"
+                className="text-xs px-1.5 py-0.5 rounded-full"
                 style={{ fontFamily: "var(--font-mono)", background: "var(--alert)", color: "var(--paper)" }}
               >
                 {receivedPending}
@@ -279,12 +274,12 @@ export default function Applications() {
                 <p className="text-lg font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                   No applications yet
                 </p>
-                <p className="text-sm mb-5" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.45)" }}>
+                <p className="text-sm mb-5" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}>
                   Browse projects to find ones that match your skills.
                 </p>
                 <Link
                   href="/browse"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold hover:opacity-90"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold hover:opacity-90"
                   style={{ background: "var(--signal)", color: "var(--ink)" }}
                 >
                   Browse projects
@@ -305,7 +300,7 @@ export default function Applications() {
                 <p className="text-lg font-semibold mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                   No applications received
                 </p>
-                <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.45)" }}>
+                <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}>
                   When students apply to your projects, they&apos;ll appear here.
                 </p>
               </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/shared/ui";
 import { ProjectForm } from "@/components/projects/project-form";
@@ -13,7 +14,6 @@ export default function NewProject() {
     <main className="min-h-screen px-6 py-12" style={{ background: "var(--paper)" }}>
       <div className="max-w-2xl mx-auto">
         <PageHeader
-          eyebrow="Post a project"
           title="What are you building?"
           sub="You'll be set as the project owner automatically. Add skill needs to start recruiting teammates."
         />
@@ -25,7 +25,7 @@ export default function NewProject() {
             if (createProject.isPending) return;
             createProject.mutate(values, {
               onSuccess: (project) => router.push(`/projects/${project.id}`),
-              onError: (error) => alert(error.message),
+              onError: (error) => toast.error(error.message),
             });
           }}
         />

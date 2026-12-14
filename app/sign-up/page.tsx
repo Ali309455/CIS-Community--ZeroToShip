@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Eye, EyeOff, ArrowRight, Check } from "lucide-react";
+import { AuthShell } from "@/components/shared/auth-shell";
 import authService from "@/app/appwrite/auth";
 import { useAuth } from "@/providers/auth-provider";
 import { apiClient } from "@/lib/api-client";
@@ -40,12 +41,6 @@ function passwordStrength(pw: string): { score: number; label: string; color: st
   ];
   return { score, ...map[score] };
 }
-
-const PERKS = [
-  "Post your project and start recruiting in minutes",
-  "Get discovered by students with exactly the skill you need",
-  "Build a proof-of-work public profile recruiters can find",
-];
 
 export default function SignUp() {
   const [step, setStep] = useState<1 | 2>(1);
@@ -96,153 +91,29 @@ export default function SignUp() {
     }
   };
 
-  const inputBase =
-    "w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-150 focus:ring-2 focus:ring-offset-1 bg-white";
-  const inputStyle = {
-    fontFamily: "var(--font-body)",
-    borderColor: "var(--line)",
-    color: "var(--ink)",
-  };
+  const inputBase = "pb-control w-full px-3 h-11 rounded-lg text-sm";
+  const inputStyle = {};
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2" style={{ background: "var(--paper)" }}>
-      <div
-        className="hidden lg:flex flex-col justify-between px-12 py-14 relative overflow-hidden"
-        style={{ background: "var(--ink)" }}
-      >
-        <div
-          className="absolute inset-0 opacity-[0.045] pointer-events-none"
-          style={{
-            backgroundImage: "linear-gradient(var(--paper) 1px, transparent 1px), linear-gradient(90deg, var(--paper) 1px, transparent 1px)",
-            backgroundSize: "40px 40px",
-          }}
-        />
-
-        <motion.div
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="relative flex items-center gap-2.5"
-        >
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "var(--signal)" }}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink)", fontWeight: 700 }}>PB</span>
-          </div>
-          <span className="text-base font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}>
-            PeerBuild
-          </span>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className="relative"
-        >
-          <p
-            className="text-[11px] tracking-[0.14em] uppercase mb-4"
-            style={{ fontFamily: "var(--font-mono)", color: "var(--signal)" }}
-          >
-            Join the directory
-          </p>
-          <h2
-            className="text-4xl font-semibold leading-[1.1] mb-6"
-            style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}
-          >
-            Your campus is building things. Get involved.
-          </h2>
-          <p
-            className="text-sm leading-relaxed mb-10"
-            style={{ fontFamily: "var(--font-body)", color: "rgba(243,245,241,0.5)" }}
-          >
-            PeerBuild connects students who are building with students who have the skill to help.
-          </p>
-
-          <div className="space-y-4">
-            {PERKS.map((perk, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, x: -16 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.4, delay: 0.3 + i * 0.09 }}
-                className="flex items-start gap-3"
-              >
-                <div
-                  className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                  style={{ background: "var(--signal)" }}
-                >
-                  <Check size={11} color="var(--ink)" strokeWidth={3} />
-                </div>
-                <p
-                  className="text-sm leading-relaxed"
-                  style={{ fontFamily: "var(--font-body)", color: "rgba(243,245,241,0.7)" }}
-                >
-                  {perk}
-                </p>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.55 }}
-          className="relative grid grid-cols-3 gap-4"
-        >
-          {[
-            { value: "240+", label: "Active projects" },
-            { value: "18", label: "Universities" },
-            { value: "94%", label: "Recruiting" },
-          ].map(({ value, label }) => (
-            <div
-              key={label}
-              className="rounded-xl px-4 py-4 text-center"
-              style={{ background: "rgba(243,245,241,0.06)", border: "1px solid rgba(243,245,241,0.1)" }}
-            >
-              <p
-                className="text-2xl font-semibold mb-0.5"
-                style={{ fontFamily: "var(--font-display)", color: "var(--signal)" }}
-              >
-                {value}
-              </p>
-              <p
-                className="text-[10px] tracking-[0.06em] uppercase"
-                style={{ fontFamily: "var(--font-mono)", color: "rgba(243,245,241,0.4)" }}
-              >
-                {label}
-              </p>
-            </div>
-          ))}
-        </motion.div>
-      </div>
-
-      <div className="flex flex-col justify-center px-6 sm:px-12 lg:px-16 py-14">
-        <div className="flex items-center gap-2 mb-10 lg:hidden">
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "var(--signal)" }}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--ink)", fontWeight: 700 }}>PB</span>
-          </div>
-          <span className="text-base font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>PeerBuild</span>
-        </div>
-
-        <div className="w-full max-w-sm mx-auto lg:mx-0">
+    <AuthShell heading="Your campus is building things. Join in.">
           <div className="flex items-center gap-3 mb-8">
             {[1, 2].map((s) => (
               <div key={s} className="flex items-center gap-2">
                 <div
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-all duration-300"
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300"
                   style={{
                     fontFamily: "var(--font-mono)",
                     background: step >= s ? (step > s ? "var(--growth)" : "var(--signal)") : "var(--line)",
-                    color: step >= s ? "var(--ink)" : "rgba(22,33,62,0.4)",
+                    color: step >= s ? "var(--ink)" : "rgba(0,32,72,0.64)",
                   }}
                 >
                   {step > s ? <Check size={11} strokeWidth={3} /> : s}
                 </div>
                 <span
-                  className="text-[10px] tracking-[0.08em] uppercase"
+                  className="text-xs "
                   style={{
                     fontFamily: "var(--font-mono)",
-                    color: step === s ? "var(--ink)" : "rgba(22,33,62,0.35)",
+                    color: step === s ? "var(--ink)" : "rgba(0,32,72,0.64)",
                   }}
                 >
                   {s === 1 ? "Your info" : "Password"}
@@ -271,10 +142,10 @@ export default function SignUp() {
             </h1>
             <p
               className="text-sm mb-8"
-              style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}
+              style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}
             >
               {step === 1
-                ? "Free forever — no credit card needed."
+                ? "It takes about a minute."
                 : `Almost done, ${name.split(" ")[0]}.`}
             </p>
 
@@ -283,14 +154,14 @@ export default function SignUp() {
                 <div className="grid grid-cols-2 gap-3 mb-6">
                   <button
                     onClick={() => authService.loginWithGoogle()}
-                    className="flex items-center justify-center gap-2.5 py-3 rounded-xl text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline"
+                    className="flex items-center justify-center gap-2.5 py-3 rounded-lg text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline"
                     style={{ borderColor: "var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)", background: "#fff" }}
                   >
                     <GoogleIcon /> Google
                   </button>
                   <button
                     onClick={() => authService.loginWithGitHub()}
-                    className="flex items-center justify-center gap-2.5 py-3 rounded-xl text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline"
+                    className="flex items-center justify-center gap-2.5 py-3 rounded-lg text-sm font-medium transition-all hover:shadow-md active:scale-[0.98] border focus-visible:outline"
                     style={{ borderColor: "var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)", background: "#fff" }}
                   >
                     <GithubIcon /> GitHub
@@ -299,7 +170,7 @@ export default function SignUp() {
 
                 <div className="flex items-center gap-3 mb-6">
                   <div className="flex-1 h-px" style={{ background: "var(--line)" }} />
-                  <span className="text-[10px] tracking-[0.1em] uppercase" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.35)" }}>
+                  <span className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}>
                     or with email
                   </span>
                   <div className="flex-1 h-px" style={{ background: "var(--line)" }} />
@@ -309,8 +180,8 @@ export default function SignUp() {
 
             {error && (
               <div
-                className="rounded-xl px-4 py-3 mb-5 text-sm"
-                style={{ background: "rgba(193,91,74,0.1)", border: "1px solid rgba(193,91,74,0.3)", color: "var(--alert)", fontFamily: "var(--font-body)" }}
+                className="rounded-lg px-4 py-3 mb-5 text-sm"
+                style={{ background: "rgba(196,55,47,0.1)", border: "1px solid rgba(196,55,47,0.3)", color: "var(--alert)", fontFamily: "var(--font-body)" }}
               >
                 {error}
               </div>
@@ -319,7 +190,7 @@ export default function SignUp() {
             {step === 1 && (
               <form onSubmit={handleStep1} className="space-y-4">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[11px] tracking-[0.08em] uppercase" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
+                  <label className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
                     Full name
                   </label>
                   <input
@@ -335,7 +206,7 @@ export default function SignUp() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[11px] tracking-[0.08em] uppercase" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
+                  <label className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
                     University email
                   </label>
                   <input
@@ -351,7 +222,7 @@ export default function SignUp() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[11px] tracking-[0.08em] uppercase" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
+                  <label className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
                     University
                   </label>
                   <input
@@ -367,7 +238,7 @@ export default function SignUp() {
 
                 <button
                   type="submit"
-                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline"
+                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-lg text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline"
                   style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
                 >
                   Continue <ArrowRight size={15} />
@@ -378,35 +249,35 @@ export default function SignUp() {
             {step === 2 && (
               <form onSubmit={handleStep2} className="space-y-4">
                 <div
-                  className="rounded-xl px-4 py-3 flex items-center gap-3"
-                  style={{ background: "rgba(92,138,102,0.08)", border: "1px solid rgba(92,138,102,0.25)" }}
+                  className="rounded-lg px-4 py-3 flex items-center gap-3"
+                  style={{ background: "rgba(31,122,90,0.08)", border: "1px solid rgba(31,122,90,0.25)" }}
                 >
                   <div
                     className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
                     style={{ background: "var(--signal)", fontFamily: "var(--font-mono)", color: "var(--ink)" }}
                   >
-                    {name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
+                    {name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-semibold truncate" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                       {name}
                     </p>
-                    <p className="text-[11px] truncate" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.45)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                    <p className="text-xs truncate" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)", textTransform: "", letterSpacing: "0.04em" }}>
                       {university} &middot; {email}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => { setStep(1); setError(""); }}
-                    className="ml-auto text-[10px] tracking-[0.06em] uppercase transition-opacity hover:opacity-60 shrink-0"
-                    style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}
+                    className="ml-auto text-xs transition-opacity hover:opacity-60 shrink-0"
+                    style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
                   >
                     Edit
                   </button>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[11px] tracking-[0.08em] uppercase" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
+                  <label className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
                     Password
                   </label>
                   <div className="relative">
@@ -424,7 +295,7 @@ export default function SignUp() {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded transition-opacity hover:opacity-60"
-                      style={{ color: "rgba(22,33,62,0.4)" }}
+                      style={{ color: "rgba(0,32,72,0.64)" }}
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                       {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -443,7 +314,7 @@ export default function SignUp() {
                         ))}
                       </div>
                       <p
-                        className="text-[10px] tracking-[0.06em] uppercase"
+                        className="text-xs "
                         style={{ fontFamily: "var(--font-mono)", color: strength.color }}
                       >
                         {strength.label}
@@ -455,7 +326,7 @@ export default function SignUp() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60 focus-visible:outline"
+                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-lg text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60 focus-visible:outline"
                   style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
                 >
                   {loading ? (
@@ -472,23 +343,21 @@ export default function SignUp() {
                 </button>
 
                 <p
-                  className="text-[10px] text-center leading-relaxed"
-                  style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.35)" }}
+                  className="text-xs text-center leading-relaxed"
+                  style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}
                 >
-                  By creating an account you agree to our Terms of Service and Privacy Policy.
+                  Your email is never shown on your public profile.
                 </p>
               </form>
             )}
           </motion.div>
 
-          <p className="text-sm text-center mt-8" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>
+          <p className="text-sm text-center mt-8" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
             Already have an account?{" "}
             <Link href="/sign-in" className="font-semibold transition-opacity hover:opacity-60" style={{ color: "var(--ink)" }}>
               Sign in
             </Link>
           </p>
-        </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

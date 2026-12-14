@@ -1,6 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { PageLoader } from "@/components/shared/brand";
 import { ExternalLink, Globe } from "lucide-react";
 import { ProjectCard, ProjectGridSkeleton, StaggerReveal, RevealItem } from "@/components/shared/ui";
 import { useUserProfile } from "@/hooks/use-profile";
@@ -53,16 +54,7 @@ export default function UserProfile() {
 
   const initials = user?.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() ?? "??";
 
-  if (isLoading) {
-    return (
-      <main className="min-h-screen flex items-center justify-center px-6" style={{ background: "var(--paper)" }}>
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 rounded-full animate-spin mx-auto mb-4" style={{ borderColor: "var(--signal)", borderTopColor: "transparent" }} />
-          <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>Loading profile&hellip;</p>
-        </div>
-      </main>
-    );
-  }
+  if (isLoading) return <PageLoader label="Loading profile" />;
 
   if (!user) {
     return (
@@ -93,12 +85,12 @@ export default function UserProfile() {
                 <h1 className="text-3xl sm:text-4xl font-semibold leading-tight mb-1" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
                   {user.name}
                 </h1>
-                <p className="text-sm mb-1" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.6)" }}>
+                <p className="text-sm mb-1" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
                   {user.department}
                 </p>
                 <p
-                  className="text-[11px] tracking-[0.08em] uppercase"
-                  style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}
+                  className="text-xs "
+                  style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
                 >
                   {user.university}
                 </p>
@@ -108,17 +100,17 @@ export default function UserProfile() {
 
           <RevealItem>
             <section className="mb-10">
-              <p className="text-[11px] tracking-[0.1em] uppercase mb-4" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}>
+              <p className="text-base font-bold mb-4" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
                 Skills
               </p>
               <div className="flex flex-wrap gap-2">
                 {user.skills.map((s) => (
                   <div
                     key={s.id}
-                    className="inline-flex items-center text-[11px] tracking-[0.04em] px-3 py-1.5 rounded-full"
-                    style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--growth)", color: "var(--growth)" }}
+                    className="inline-flex items-center text-xs px-3 py-1.5 rounded-full"
+                    style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--line)", color: "var(--ink)" }}
                   >
-                    {s.label.toUpperCase()}
+                    {s.label}
                     {s.proficiency && <ProficiencyDots level={s.proficiency} />}
                   </div>
                 ))}
@@ -128,7 +120,7 @@ export default function UserProfile() {
 
           <RevealItem>
             <section className="mb-12">
-              <p className="text-[11px] tracking-[0.1em] uppercase mb-4" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}>
+              <p className="text-base font-bold mb-4" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
                 Links
               </p>
               <div className="flex flex-wrap gap-3">
@@ -153,13 +145,13 @@ export default function UserProfile() {
           <RevealItem>
             <div style={{ height: 1, background: "var(--line)", marginBottom: 40 }} />
             <section>
-              <p className="text-[11px] tracking-[0.1em] uppercase mb-6" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}>
+              <p className="text-base font-bold mb-6" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
                 Projects &mdash; {userProjects.length}
               </p>
               {projectsLoading ? (
                 <ProjectGridSkeleton count={2} />
               ) : userProjects.length === 0 ? (
-                <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.45)" }}>
+                <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}>
                   No projects yet.
                 </p>
               ) : (

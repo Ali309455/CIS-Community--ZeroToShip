@@ -3,9 +3,38 @@
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Menu, X, LogOut } from "lucide-react";
+import { Menu, X, LogOut, Settings, User } from "lucide-react";
+import * as Menu_ from "@radix-ui/react-dropdown-menu";
+import { Logo, PageLoader } from "@/components/shared/brand";
+import { initials } from "@/lib/format";
 import { useAuth } from "@/providers/auth-provider";
 import { Skeleton } from "@/components/shared/ui";
+
+function UserMenu({ id, name, onSignOut }: { id: string; name: string; onSignOut: () => void }) {
+  const item = "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm cursor-pointer outline-none data-[highlighted]:bg-tint";
+  return (
+    <Menu_.Root modal={false}>
+      <Menu_.Trigger
+        aria-label="Account menu"
+        className="w-9 h-9 rounded-full text-xs font-bold text-white flex items-center justify-center"
+        style={{ background: "var(--ink)" }}
+      >
+        {initials(name)}
+      </Menu_.Trigger>
+      <Menu_.Portal>
+        <Menu_.Content align="end" sideOffset={8} className="pb-pop z-[60] w-52 rounded-xl border bg-white p-1 shadow-xl">
+          <Menu_.Label className="px-3 py-2 text-sm font-semibold truncate">{name}</Menu_.Label>
+          <Menu_.Separator className="h-px my-1" style={{ background: "var(--line)" }} />
+          <Menu_.Item asChild><Link href={`/u/${id}`} className={item}><User size={15} /> Profile</Link></Menu_.Item>
+          <Menu_.Item asChild><Link href="/settings" className={item}><Settings size={15} /> Settings</Link></Menu_.Item>
+          <Menu_.Item onSelect={onSignOut} className={item} style={{ color: "var(--alert)" }}>
+            <LogOut size={15} /> Sign out
+          </Menu_.Item>
+        </Menu_.Content>
+      </Menu_.Portal>
+    </Menu_.Root>
+  );
+}
 
 function Nav() {
   const [open, setOpen] = useState(false);
@@ -24,50 +53,30 @@ function Nav() {
     <header
       className="sticky top-0 z-50 transition-all duration-300"
       style={{
-        background: scrolled ? "rgba(243,245,241,0.94)" : "var(--paper)",
+        background: scrolled ? "rgba(255,255,255,0.92)" : "#fff",
         backdropFilter: scrolled ? "blur(12px)" : "none",
         borderBottom: "1px solid var(--line)",
       }}
     >
-      <nav className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 group shrink-0">
-          <div className="w-6 h-6 rounded flex items-center justify-center" style={{ background: "var(--signal)" }}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--ink)", fontWeight: 700 }}>PB</span>
-          </div>
-          <span className="text-sm font-semibold tracking-tight" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
-            PeerBuild
-          </span>
-        </Link>
+      <nav className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <Link href="/" className="shrink-0"><Logo height={30} /></Link>
 
         <div className="hidden md:flex items-center gap-6">
           <Link href="/browse" className={linkCls} style={{ color: "var(--ink)" }}>Browse</Link>
           {!authLoading && profile && (
             <>
               <Link href="/dashboard" className={linkCls} style={{ color: "var(--ink)" }}>Dashboard</Link>
-              <Link href="/new" className={linkCls} style={{ color: "var(--ink)" }}>Post Project</Link>
-              <Link href={`/u/${profile.id}`} className={linkCls} style={{ color: "var(--ink)" }}>Profile</Link>
+              <Link href="/new" className={linkCls} style={{ color: "var(--ink)" }}>Post a project</Link>
             </>
           )}
           {authLoading ? (
-            <Skeleton className="h-8 w-20 rounded-full" />
+            <Skeleton className="h-9 w-9 rounded-full" />
+          ) : profile ? (
+            <UserMenu id={profile.id} name={profile.name} onSignOut={() => logout()} />
           ) : (
-            <Link
-              href={profile ? "/settings" : "/sign-in"}
-              className="text-sm font-medium px-4 py-1.5 rounded-full transition-all hover:opacity-90 focus-visible:outline"
-              style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
-            >
-              {profile ? "Settings" : "Sign In"}
+            <Link href="/sign-in" className="text-sm font-semibold px-4 py-2 rounded-lg" style={{ background: "var(--signal)", color: "var(--ink)" }}>
+              Sign in
             </Link>
-          )}
-          {!authLoading && profile && (
-            <button
-              onClick={() => logout()}
-              className="text-sm font-medium transition-opacity hover:opacity-60 focus-visible:outline"
-              style={{ color: "var(--alert)" }}
-              title="Sign out"
-            >
-              <LogOut size={16} />
-            </button>
           )}
         </div>
 
@@ -90,11 +99,11 @@ function Nav() {
               { to: "/browse", label: "Browse" },
               ...(profile ? [
                 { to: "/dashboard", label: "Dashboard" },
-                { to: "/new", label: "Post Project" },
+                { to: "/new", label: "Post a project" },
                 { to: `/u/${profile.id}`, label: "Profile" },
                 { to: "/settings", label: "Settings" },
               ] : [
-                { to: "/sign-in", label: "Sign In" },
+                { to: "/sign-in", label: "Sign in" },
               ]),
             ].map(({ to, label }) => (
               <Link key={to} href={to} onClick={() => setOpen(false)} className="text-sm font-medium py-1" style={{ color: "var(--ink)" }}>
@@ -104,7 +113,7 @@ function Nav() {
           )}
           {!authLoading && profile && (
             <button onClick={() => { logout(); setOpen(false); }} className="text-sm font-medium py-1 text-left" style={{ color: "var(--alert)" }}>
-              Sign Out
+              Sign out
             </button>
           )}
         </div>
@@ -115,20 +124,10 @@ function Nav() {
 
 function Footer() {
   return (
-    <footer className="py-10 px-6" style={{ background: "var(--ink)", borderTop: "1px solid rgba(243,245,241,0.08)" }}>
-      <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded flex items-center justify-center" style={{ background: "var(--signal)" }}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 9, color: "var(--ink)", fontWeight: 700 }}>PB</span>
-          </div>
-          <span className="text-sm font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--paper)" }}>PeerBuild</span>
-          <span className="text-[10px] ml-3 tracking-[0.06em]" style={{ fontFamily: "var(--font-mono)", color: "rgba(243,245,241,0.3)" }}>
-            CAMPUS PROJECT DIRECTORY
-          </span>
-        </div>
-        <div className="flex items-center gap-5">
-          <span className="text-[11px]" style={{ fontFamily: "var(--font-mono)", color: "rgba(243,245,241,0.25)" }}>© 2026</span>
-        </div>
+    <footer className="py-10 px-6" style={{ background: "var(--ink)" }}>
+      <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <Logo light height={32} />
+        <p className="text-sm text-white/65">Campus project directory. © 2026 PeerBuild</p>
       </div>
     </footer>
   );
@@ -147,13 +146,14 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
   if (!profile && error) return <main className="min-h-screen px-6 py-16 text-sm text-center">{error}</main>;
 
-  if (!profile) return <main className="min-h-screen" />;
+  if (!profile) return <PageLoader />;
   return <>{children}</>;
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isLanding = pathname === "/";
+  const isAuth = /^\/(sign-in|sign-up)$/.test(pathname);
 
   return (
     <div style={{ fontFamily: "var(--font-body)", minHeight: "100vh", background: "var(--paper)" }}>
@@ -163,9 +163,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         }
         html { scroll-behavior: smooth; }
       `}</style>
-      {!isLanding && <Nav />}
+      {!isLanding && !isAuth && <Nav />}
       {PROTECTED.some((r) => r.test(pathname)) ? <RequireAuth>{children}</RequireAuth> : children}
-      <Footer />
+      {!isAuth && <Footer />}
     </div>
   );
 }

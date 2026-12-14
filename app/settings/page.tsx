@@ -1,11 +1,13 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState, useRef } from "react";
 import { Plus, Trash2, Save } from "lucide-react";
 import { PageHeader, FormField, PrimaryButton, inputCls, inputStyle, Spinner } from "@/components/shared/ui";
 import { useAuth } from "@/providers/auth-provider";
 import { useSkills } from "@/hooks/use-skills";
 import authService from "@/app/appwrite/auth";
+import { Combobox, Select } from "@/components/shared/select";
 import { apiClient } from "@/lib/api-client";
 import type { SkillDisplay, UserLink, UserProfile } from "@/lib/models";
 
@@ -19,6 +21,7 @@ const ICON_MAP: Record<string, string> = {
   Other: "globe",
 };
 const PROFICIENCY_LEVELS = ["learning", "comfortable", "strong"] as const;
+const LEVEL_LABELS = { learning: "Learning", comfortable: "Comfortable", strong: "Strong" };
 
 export default function Settings() {
   const { profile, loading: authLoading } = useAuth();
@@ -34,7 +37,7 @@ export default function Settings() {
   if (!profile) {
     return (
       <main className="min-h-screen flex items-center justify-center px-6" style={{ background: "var(--paper)" }}>
-        <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>
+        <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
           Sign in to view your settings.
         </p>
       </main>
@@ -53,7 +56,6 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
   const [university, setUniversity] = useState(profile?.university ?? "");
   const [skills, setSkills] = useState<SkillDisplay[]>(profile?.skills ?? []);
   const [links, setLinks] = useState<UserLink[]>(profile?.links ?? []);
-  const [saved, setSaved] = useState(false);
 
   const profileKey = profile?.id;
   const [prevProfileKey, setPrevProfileKey] = useState(profileKey);
@@ -105,14 +107,13 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
     try {
       await apiClient("/api/users/me", {
         method: "PATCH",
-        body: JSON.stringify({ name, department, university, skills, links }),
+        body: JSON.stringify({ name, department, university, skills: skills.filter((s) => s.label.trim()), links }),
       });
       await authService.updateName(name);
       await refreshProfile();
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
+      toast.success("Changes saved");
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to save settings. Please try again.");
+      toast.error(error instanceof Error ? error.message : "Failed to save settings. Please try again.");
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -122,12 +123,12 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
   return (
     <main className="min-h-screen px-6 py-12" style={{ background: "var(--paper)" }}>
       <div className="max-w-2xl mx-auto">
-        <PageHeader eyebrow="Account" title="Settings" sub="Changes to your profile are reflected on your public page immediately." />
+        <PageHeader title="Settings" sub="Changes to your profile are reflected on your public page immediately." />
 
         <form onSubmit={handleSave} className="space-y-10">
 
           <section>
-            <p className="text-[11px] tracking-[0.1em] uppercase mb-5" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}>
+            <p className="text-base font-bold mb-5" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
               Profile
             </p>
             <div className="space-y-4">
@@ -149,7 +150,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
 
           <section>
             <div className="flex items-center justify-between mb-5">
-              <p className="text-[11px] tracking-[0.1em] uppercase" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}>
+              <p className="text-base font-bold" style={{ color: "var(--ink)" }}>
                 Skills
               </p>
               <button
@@ -163,38 +164,17 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
             </div>
             <div className="space-y-2">
               {skills.map((skill) => (
-                <div key={skill.id} className="flex items-center gap-2">
-                  <input
-                    value={skill.label}
-                    onChange={(e) => updateSkill(skill.id, "label", e.target.value)}
-                    placeholder="Type a skill or select one…"
-                    list={`skill-list-${skill.id}`}
-                    className={inputCls}
-                    style={inputStyle}
-                  />
-                  <datalist id={`skill-list-${skill.id}`}>
-                    {(allSkills ?? []).map((s) => <option key={s.id} value={s.name} />)}
-                  </datalist>
-                  <div className="flex rounded-lg overflow-hidden border shrink-0" style={{ borderColor: "var(--line)" }}>
-                    {PROFICIENCY_LEVELS.map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => updateSkill(skill.id, "proficiency", p)}
-                        className="px-2.5 py-2 text-[10px] tracking-[0.06em] uppercase transition-all"
-                        style={{
-                          fontFamily: "var(--font-mono)",
-                          background: skill.proficiency === p ? "var(--growth)" : "#fff",
-                          color: skill.proficiency === p ? "var(--paper)" : "rgba(22,33,62,0.45)",
-                        }}
-                        title={p}
-                      >
-                        {p === "learning" ? "L" : p === "comfortable" ? "C" : "S"}
-                      </button>
-                    ))}
+                <div key={skill.id} className="flex flex-wrap items-center gap-2">
+                  <div className="flex-1 min-w-48">
+                    <Combobox label="Skill" value={skill.label} options={(allSkills ?? []).map((s) => s.name)}
+                      onChange={(v) => updateSkill(skill.id, "label", v)} />
                   </div>
+                  <Select label="Level" className="w-40!" value={LEVEL_LABELS[skill.proficiency ?? "learning"]}
+                    options={PROFICIENCY_LEVELS.map((p) => LEVEL_LABELS[p])}
+                    onChange={(v) => updateSkill(skill.id, "proficiency", v.toLowerCase())} />
                   <button
                     type="button"
+                    aria-label="Remove skill"
                     onClick={() => removeSkill(skill.id)}
                     className="p-2 rounded transition-all hover:opacity-60"
                     style={{ color: "var(--alert)" }}
@@ -204,16 +184,13 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
                 </div>
               ))}
             </div>
-            <p className="text-[10px] mt-2" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.35)" }}>
-              L = Learning &middot; C = Comfortable &middot; S = Strong
-            </p>
           </section>
 
           <div style={{ height: 1, background: "var(--line)" }} />
 
           <section>
             <div className="flex items-center justify-between mb-5">
-              <p className="text-[11px] tracking-[0.1em] uppercase" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}>
+              <p className="text-base font-bold" style={{ color: "var(--ink)" }}>
                 Links
               </p>
               <button
@@ -229,14 +206,8 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
               {links.map((link, i) => (
                 <div key={i} className="flex flex-col sm:flex-row sm:items-center gap-2">
                   <div className="flex items-center gap-2 flex-1">
-                    <select
-                      value={link.platform}
-                      onChange={(e) => updateLink(i, "platform", e.target.value)}
-                      className={`${inputCls} sm:w-1/2`}
-                      style={{ ...inputStyle, appearance: "none" }}
-                    >
-                      {LINK_PLATFORMS.map((p) => <option key={p}>{p}</option>)}
-                    </select>
+                    <Select label="Link type" className="sm:w-1/2" value={link.platform}
+                      options={LINK_PLATFORMS} onChange={(v) => updateLink(i, "platform", v)} />
                     <input
                       value={link.url}
                       onChange={(e) => updateLink(i, "url", e.target.value)}
@@ -262,14 +233,6 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
             <PrimaryButton type="submit" icon={<Save size={14} />} disabled={saving}>
               {saving ? "Saving…" : "Save changes"}
             </PrimaryButton>
-            {saved && (
-              <span
-                className="text-sm font-medium"
-                style={{ fontFamily: "var(--font-body)", color: "var(--growth)" }}
-              >
-                Saved &#10003;
-              </span>
-            )}
           </div>
         </form>
       </div>

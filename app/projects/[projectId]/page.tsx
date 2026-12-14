@@ -1,5 +1,7 @@
 "use client";
 
+import { ConfirmButton } from "@/components/shared/confirm";
+import { toast } from "sonner";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AddCollaborator } from "@/components/projects/add-collaborator";
@@ -13,7 +15,7 @@ import { useApply } from "@/hooks/use-applications";
 import { useAuth } from "@/providers/auth-provider";
 
 function Avatar({ initials, size = 40 }: { initials: string; size?: number }) {
-  const palette = ["#E8A33D", "#5C8A66", "#16213E", "#C15B4A", "#4a7eb5"];
+  const palette = ["#F87808", "#1F7A5A", "#002048", "#C4372F", "#1D4A8F"];
   const bg = palette[initials.charCodeAt(0) % palette.length];
   return (
     <div
@@ -22,7 +24,7 @@ function Avatar({ initials, size = 40 }: { initials: string; size?: number }) {
         width: size,
         height: size,
         background: bg,
-        color: bg === "#16213E" ? "var(--paper)" : "var(--ink)",
+        color: bg === "#002048" ? "var(--paper)" : "var(--ink)",
         fontFamily: "var(--font-mono)",
         fontSize: size * 0.35,
       }}
@@ -74,7 +76,7 @@ function ApplyModal({
     if (selectedNeed) {
       applyMutation.mutate(
         { projectId, needId: selectedNeed.id, note },
-        { onSuccess: () => setSubmitted(true), onError: (error) => alert(error.message) },
+        { onSuccess: () => setSubmitted(true), onError: (error) => toast.error(error.message) },
       );
     }
   };
@@ -96,7 +98,7 @@ function ApplyModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-4 pb-4 sm:pb-0"
-          style={{ background: "rgba(22,33,62,0.65)", backdropFilter: "blur(6px)" }}
+          style={{ background: "rgba(0,32,72,0.65)", backdropFilter: "blur(6px)" }}
           onClick={(e) => e.target === e.currentTarget && handleClose()}
         >
           <motion.div
@@ -105,7 +107,7 @@ function ApplyModal({
             exit={{ opacity: 0, y: 20, scale: 0.97 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="w-full max-w-lg rounded-2xl overflow-hidden"
-            style={{ background: "var(--paper)", border: "1px solid var(--line)", boxShadow: "0 24px 80px rgba(22,33,62,0.2)" }}
+            style={{ background: "var(--paper)", border: "1px solid var(--line)", boxShadow: "0 24px 80px rgba(0,32,72,0.2)" }}
           >
             {submitted ? (
               <div className="px-8 py-10 text-center">
@@ -128,7 +130,7 @@ function ApplyModal({
                 </h3>
                 <p
                   className="text-sm mb-2 leading-relaxed"
-                  style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.55)" }}
+                  style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}
                 >
                   You applied for{" "}
                   <strong style={{ color: "var(--ink)" }}>{selectedNeed?.roleTitle}</strong> on{" "}
@@ -136,7 +138,7 @@ function ApplyModal({
                 </p>
                 <p
                   className="text-sm mb-8 leading-relaxed"
-                  style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.45)" }}
+                  style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}
                 >
                   The project owner will review your application and respond.
                 </p>
@@ -144,14 +146,14 @@ function ApplyModal({
                   <Link
                     href="/dashboard/applications"
                     onClick={handleClose}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-all hover:opacity-90"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
                     style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
                   >
                     View my applications <ArrowRight size={14} />
                   </Link>
                   <button
                     onClick={handleClose}
-                    className="px-5 py-2.5 rounded-full text-sm font-medium transition-all hover:opacity-70"
+                    className="px-5 py-2.5 rounded-lg text-sm font-medium transition-all hover:opacity-70"
                     style={{ border: "1px solid var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
                   >
                     Close
@@ -166,7 +168,7 @@ function ApplyModal({
                 >
                   <div>
                     <p
-                      className="text-[11px] tracking-[0.1em] uppercase mb-1"
+                      className="text-xs mb-1"
                       style={{ fontFamily: "var(--font-mono)", color: "var(--growth)" }}
                     >
                       Apply to
@@ -181,7 +183,7 @@ function ApplyModal({
                   <button
                     onClick={handleClose}
                     className="p-1.5 rounded-lg transition-all hover:opacity-60 mt-0.5"
-                    style={{ color: "rgba(22,33,62,0.5)" }}
+                    style={{ color: "rgba(0,32,72,0.68)" }}
                     aria-label="Close"
                   >
                     <X size={18} />
@@ -192,17 +194,17 @@ function ApplyModal({
                   {needs.length === 1 ? (
                     <div>
                       <p
-                        className="text-[11px] tracking-[0.08em] uppercase mb-2"
+                        className="text-xs mb-2"
                         style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}
                       >
                         Role
                       </p>
                       <div
                         className="flex items-center gap-3 rounded-xl px-4 py-3"
-                        style={{ background: "rgba(92,138,102,0.08)", border: "1px solid var(--growth)" }}
+                        style={{ background: "rgba(31,122,90,0.08)", border: "1px solid var(--growth)" }}
                       >
                         <span
-                          className="text-[10px] tracking-[0.06em] uppercase px-2.5 py-1 rounded-full"
+                          className="text-xs px-2.5 py-1 rounded-full"
                           style={{ fontFamily: "var(--font-mono)", background: "var(--growth)", color: "var(--paper)" }}
                         >
                           {needs[0].skill}
@@ -214,8 +216,8 @@ function ApplyModal({
                           {needs[0].roleTitle}
                         </span>
                         <span
-                          className="ml-auto text-[11px]"
-                          style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}
+                          className="ml-auto text-xs"
+                          style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
                         >
                           {needs[0].spotsOpen} spot{needs[0].spotsOpen !== 1 ? "s" : ""} open
                         </span>
@@ -232,12 +234,12 @@ function ApplyModal({
                             className="w-full flex items-center gap-3 rounded-xl px-4 py-3 transition-all text-left"
                             style={{
                               border: `1px solid ${selectedNeedId === n.id ? "var(--signal)" : "var(--line)"}`,
-                              background: selectedNeedId === n.id ? "rgba(232,163,61,0.07)" : "#fff",
+                              background: selectedNeedId === n.id ? "rgba(248,120,8,0.07)" : "#fff",
                             }}
                           >
                             <span
-                              className="text-[10px] tracking-[0.06em] uppercase px-2.5 py-1 rounded-full shrink-0"
-                              style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--growth)", color: "var(--growth)" }}
+                              className="text-xs px-2.5 py-1 rounded-full shrink-0"
+                              style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--line)", color: "var(--ink)" }}
                             >
                               {n.skill}
                             </span>
@@ -248,8 +250,8 @@ function ApplyModal({
                               {n.roleTitle}
                             </span>
                             <span
-                              className="text-[11px] shrink-0"
-                              style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}
+                              className="text-xs shrink-0"
+                              style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
                             >
                               {n.spotsOpen} open
                             </span>
@@ -283,8 +285,8 @@ function ApplyModal({
                       maxLength={500}
                     />
                     <p
-                      className="text-right text-[10px] -mt-1"
-                      style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.3)" }}
+                      className="text-right text-xs -mt-1"
+                      style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
                     >
                       {note.length}/500
                     </p>
@@ -294,7 +296,7 @@ function ApplyModal({
                     <button
                       type="submit"
                       disabled={applyMutation.isPending}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2"
                       style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
                     >
                       Submit application <ArrowRight size={14} />
@@ -302,7 +304,7 @@ function ApplyModal({
                     <button
                       type="button"
                       onClick={handleClose}
-                      className="px-5 py-2.5 rounded-full text-sm font-medium transition-all hover:opacity-70"
+                      className="px-5 py-2.5 rounded-lg text-sm font-medium transition-all hover:opacity-70"
                       style={{ border: "1px solid var(--line)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
                     >
                       Cancel
@@ -344,7 +346,7 @@ export default function ProjectDetail() {
       <main className="min-h-screen flex items-center justify-center px-6" style={{ background: "var(--paper)" }}>
         <div className="text-center">
           <div className="w-8 h-8 border-2 rounded-full animate-spin mx-auto mb-4" style={{ borderColor: "var(--signal)", borderTopColor: "transparent" }} />
-          <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>Loading project&hellip;</p>
+          <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>Loading project&hellip;</p>
         </div>
       </main>
     );
@@ -380,8 +382,8 @@ export default function ProjectDetail() {
 
         <Link
           href="/browse"
-          className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.08em] uppercase mb-8 transition-opacity hover:opacity-60 focus-visible:outline"
-          style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.45)" }}
+          className="inline-flex items-center gap-1.5 text-xs mb-8 transition-opacity hover:opacity-60 focus-visible:outline"
+          style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
         >
           &larr; Browse
         </Link>
@@ -389,7 +391,7 @@ export default function ProjectDetail() {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
           <div>
             <p
-              className="text-[11px] tracking-[0.1em] uppercase mb-2"
+              className="text-xs mb-2"
               style={{ fontFamily: "var(--font-mono)", color: "var(--growth)" }}
             >
               {project.university}
@@ -405,29 +407,29 @@ export default function ProjectDetail() {
             <div className="flex gap-2 shrink-0">
               <Link
                 href={`/projects/${project.id}/edit`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all hover:opacity-70"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all hover:opacity-70"
                 style={{ border: "1px solid var(--line)", color: "var(--ink)" }}
               >
                 Edit
               </Link>
               <Link
                 href="/dashboard/applications"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-all hover:opacity-90"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
                 style={{ background: "var(--signal)", color: "var(--ink)" }}
               >
                 Review applications
               </Link>
-              <button
+              <ConfirmButton
+                title="Delete this project?"
+                description={`"${project.title}", its team and its applications will be removed. This cannot be undone.`}
+                action="Delete project"
                 disabled={deletion.isPending}
-                onClick={() => {
-                  if (!window.confirm(`Delete "${project.title}"? Its team and applications are removed too. This cannot be undone.`)) return;
-                  deletion.mutate(undefined, { onSuccess: () => router.push("/dashboard") });
-                }}
-                className="px-4 py-2 rounded-full text-sm font-medium hover:opacity-70 disabled:opacity-60"
-                style={{ border: "1px solid var(--alert)", color: "var(--alert)" }}
+                onConfirm={() => deletion.mutate(undefined, { onSuccess: () => router.push("/dashboard") })}
+                className="px-4 h-10 rounded-lg text-sm font-medium border disabled:opacity-60"
+                style={{ color: "var(--alert)" }}
               >
                 {deletion.isPending ? "Deleting…" : "Delete"}
-              </button>
+              </ConfirmButton>
             </div>
           )}
         </div>
@@ -435,17 +437,17 @@ export default function ProjectDetail() {
         <div className="flex flex-wrap gap-2 mb-10">
           <StatusBadge status={project.status} />
           <span
-            className="inline-flex items-center text-[11px] tracking-[0.08em] px-2 py-0.5 rounded"
+            className="inline-flex items-center text-xs px-2 py-0.5 rounded"
             style={{ fontFamily: "var(--font-mono)", background: "var(--line)", color: "var(--ink)" }}
           >
-            {project.scale === "industry_level" ? "INDUSTRY LEVEL" : "PERSONAL"}
+            {project.scale === "industry_level" ? "Industry level" : "Personal"}
           </span>
           {openNeeds.length > 0 && (
             <span
-              className="inline-flex items-center text-[11px] tracking-[0.08em] px-2 py-0.5 rounded"
+              className="inline-flex items-center text-xs px-2 py-0.5 rounded"
               style={{ fontFamily: "var(--font-mono)", background: "var(--signal)", color: "var(--ink)" }}
             >
-              {project.spotsOpen} SPOT{project.spotsOpen !== 1 ? "S" : ""} OPEN
+              {project.spotsOpen} spot{project.spotsOpen !== 1 ? "s" : ""} open
             </span>
           )}
         </div>
@@ -453,7 +455,7 @@ export default function ProjectDetail() {
         <section className="mb-12">
           <p
             className="text-base leading-[1.75]"
-            style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.72)" }}
+            style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.72)" }}
           >
             {project.description}
           </p>
@@ -461,8 +463,8 @@ export default function ProjectDetail() {
 
         <section className="mb-12">
           <p
-            className="text-[11px] tracking-[0.1em] uppercase mb-3"
-            style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.38)" }}
+            className="text-base font-bold mb-3"
+            style={{ color: "var(--ink)" }}
           >
             Skills
           </p>
@@ -470,10 +472,10 @@ export default function ProjectDetail() {
             {project.skills.map((s) => (
               <span
                 key={s}
-                className="text-[11px] tracking-[0.04em] px-3 py-1 rounded-full"
-                style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--growth)", color: "var(--growth)" }}
+                className="text-xs px-3 py-1 rounded-full"
+                style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--line)", color: "var(--ink)" }}
               >
-                {s.toUpperCase()}
+                {s}
               </span>
             ))}
           </div>
@@ -483,8 +485,8 @@ export default function ProjectDetail() {
 
         <section className="mb-12">
           <p
-            className="text-[11px] tracking-[0.1em] uppercase mb-5"
-            style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.38)" }}
+            className="text-base font-bold mb-5"
+            style={{ color: "var(--ink)" }}
           >
             Team &mdash; {project.team.length}
           </p>
@@ -501,24 +503,24 @@ export default function ProjectDetail() {
                     {m.name}
                   </Link>
                   <p
-                    className="text-[11px] tracking-[0.04em] uppercase"
-                    style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.42)" }}
+                    className="text-xs "
+                    style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
                   >
                     {m.role}
                   </p>
                 </div>
                 {m.userId !== project.owner && (isOwner || m.userId === profile?.id) && (
-                  <button
+                  <ConfirmButton
+                    title={m.userId === profile?.id ? "Leave this team?" : `Remove ${m.name}?`}
+                    description={m.userId === profile?.id ? "Your spot opens up for someone else." : "Their spot opens up for someone else."}
+                    action={m.userId === profile?.id ? "Leave team" : "Remove"}
                     disabled={remove.isPending}
-                    onClick={() => {
-                      const question = m.userId === profile?.id ? "Leave this team?" : `Remove ${m.name} from the team?`;
-                      if (window.confirm(question)) remove.mutate(m.userId);
-                    }}
-                    className="ml-auto px-3 py-1.5 rounded-full text-xs hover:opacity-70 disabled:opacity-60"
-                    style={{ border: "1px solid var(--alert)", color: "var(--alert)" }}
+                    onConfirm={() => remove.mutate(m.userId)}
+                    className="ml-auto px-3 h-9 rounded-lg text-sm font-medium border disabled:opacity-60"
+                    style={{ color: "var(--alert)" }}
                   >
                     {m.userId === profile?.id ? "Leave team" : "Remove"}
-                  </button>
+                  </ConfirmButton>
                 )}
               </div>
             ))}
@@ -532,8 +534,8 @@ export default function ProjectDetail() {
             <section className="mb-12">
               <div className="flex items-center justify-between mb-5">
                 <p
-                  className="text-[11px] tracking-[0.1em] uppercase"
-                  style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.38)" }}
+                  className="text-xs "
+                  style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
                 >
                   Looking for &mdash; {openNeeds.length} open role{openNeeds.length !== 1 ? "s" : ""}
                 </p>
@@ -548,8 +550,8 @@ export default function ProjectDetail() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span
-                        className="text-[10px] tracking-[0.05em] uppercase px-3 py-1.5 rounded-full shrink-0"
-                        style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--growth)", color: "var(--growth)" }}
+                        className="text-xs px-3 py-1.5 rounded-full shrink-0"
+                        style={{ fontFamily: "var(--font-mono)", border: "1px solid var(--line)", color: "var(--ink)" }}
                       >
                         {n.skill}
                       </span>
@@ -561,8 +563,8 @@ export default function ProjectDetail() {
                           {n.roleTitle}
                         </p>
                         <p
-                          className="text-[11px]"
-                          style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.4)" }}
+                          className="text-xs"
+                          style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
                         >
                           {n.spotsOpen} spot{n.spotsOpen !== 1 ? "s" : ""} open
                         </p>
@@ -571,15 +573,15 @@ export default function ProjectDetail() {
 
                     {isOwner ? (
                       <span
-                        className="text-[10px] tracking-[0.06em] uppercase shrink-0"
-                        style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.3)" }}
+                        className="text-xs shrink-0"
+                        style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
                       >
                         Your project
                       </span>
                     ) : (
                       <button
                         onClick={() => openApply(n.id)}
-                        className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.97] focus-visible:outline focus-visible:outline-2"
+                        className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.97] focus-visible:outline focus-visible:outline-2"
                         style={{ background: "var(--signal)", color: "var(--ink)", fontFamily: "var(--font-body)" }}
                       >
                         Apply <ChevronRight size={14} />
@@ -609,8 +611,8 @@ export default function ProjectDetail() {
             <div style={{ height: 1, background: "var(--line)", marginBottom: 40 }} />
             <section className="mb-12">
               <p
-                className="text-[11px] tracking-[0.1em] uppercase mb-4"
-                style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.38)" }}
+                className="text-xs mb-4"
+                style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)" }}
               >
                 Roles
               </p>
@@ -618,7 +620,7 @@ export default function ProjectDetail() {
                 className="rounded-xl px-5 py-4 text-center"
                 style={{ background: "#fff", border: "1px solid var(--line)" }}
               >
-                <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>
+                <p className="text-sm" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
                   All spots are filled &mdash; this team is complete.
                 </p>
               </div>
@@ -633,7 +635,7 @@ export default function ProjectDetail() {
           <Avatar initials={project.team[0]?.initials ?? "??"} size={26} />
           <span
             className="text-xs"
-            style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.45)" }}
+            style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.64)" }}
           >
             Posted by{" "}
             <Link

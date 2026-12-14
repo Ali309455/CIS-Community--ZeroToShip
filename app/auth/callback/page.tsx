@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import authService from "@/app/appwrite/auth";
+import { LogoLoader } from "@/components/shared/brand";
 
 export default function AuthCallback() {
   const [error, setError] = useState("");
@@ -33,7 +34,7 @@ export default function AuthCallback() {
           <Link href="/sign-in" className="text-sm underline">Back to sign in</Link>
         </>
       ) : (
-        <p className="text-sm" style={{ color: "rgba(22,33,62,0.5)" }}>Completing sign in&hellip;</p>
+        <LogoLoader label="Completing sign in" />
       )}
     </main>
   );

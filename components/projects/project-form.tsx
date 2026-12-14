@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 import { PrimaryButton, FormField, inputCls, inputStyle } from "@/components/shared/ui";
+import { Combobox } from "@/components/shared/select";
+import { toast } from "sonner";
 import { useSkills } from "@/hooks/use-skills";
 import type { Project, ProjectStatus, ProjectScale } from "@/lib/models";
 
@@ -16,15 +18,15 @@ export interface ProjectFormValues {
 }
 
 const STATUS_OPTIONS: { value: ProjectStatus; label: string; desc: string }[] = [
-  { value: "idea", label: "IDEA", desc: "Just sketching it out" },
-  { value: "in_progress", label: "IN PROGRESS", desc: "Actively building" },
-  { value: "recruiting", label: "RECRUITING", desc: "Looking for team members" },
-  { value: "completed", label: "COMPLETED", desc: "Shipped and done" },
+  { value: "idea", label: "Idea", desc: "Just sketching it out" },
+  { value: "in_progress", label: "In progress", desc: "Actively building" },
+  { value: "recruiting", label: "Recruiting", desc: "Looking for team members" },
+  { value: "completed", label: "Completed", desc: "Shipped and done" },
 ];
 
 const SCALE_OPTIONS: { value: ProjectScale; label: string; desc: string }[] = [
-  { value: "personal", label: "PERSONAL", desc: "Side project / learning" },
-  { value: "industry_level", label: "INDUSTRY LEVEL", desc: "Production-ready goal" },
+  { value: "personal", label: "Personal", desc: "Side project / learning" },
+  { value: "industry_level", label: "Industry level", desc: "Production-ready goal" },
 ];
 
 function Choice<T extends string>({
@@ -47,13 +49,13 @@ function Choice<T extends string>({
           className="flex flex-col items-start px-3 py-3 rounded-xl border transition-all text-left"
           style={{
             borderColor: value === o.value ? "var(--signal)" : "var(--line)",
-            background: value === o.value ? "rgba(232,163,61,0.08)" : "#fff",
+            background: value === o.value ? "rgba(248,120,8,0.08)" : "#fff",
           }}
         >
-          <span className="text-[10px] tracking-[0.08em] mb-1" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
+          <span className="text-xs mb-1" style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
             {o.label}
           </span>
-          <span className="text-xs leading-snug" style={{ color: "rgba(22,33,62,0.6)" }}>{o.desc}</span>
+          <span className="text-xs leading-snug" style={{ color: "rgba(0,32,72,0.68)" }}>{o.desc}</span>
         </button>
       ))}
     </div>
@@ -95,6 +97,10 @@ export function ProjectForm({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (needs.some((n) => !n.skill.trim())) {
+      toast.error("Choose a skill for every role, or remove the empty row.");
+      return;
+    }
     onSubmit({
       title: title.trim(),
       description: description.trim(),
@@ -126,10 +132,10 @@ export function ProjectForm({
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-[11px] tracking-[0.1em] uppercase mb-0.5" style={{ fontFamily: "var(--font-mono)" }}>
+            <p className="text-xs mb-0.5" style={{ fontFamily: "var(--font-mono)" }}>
               Skills needed
             </p>
-            <p className="text-xs" style={{ color: "rgba(22,33,62,0.45)" }}>
+            <p className="text-xs" style={{ color: "rgba(0,32,72,0.64)" }}>
               Each row is one open role. Leave empty if not recruiting.
             </p>
           </div>
@@ -140,20 +146,13 @@ export function ProjectForm({
           </button>
         </div>
 
-        <datalist id="skill-options">
-          {(skills ?? []).map((s) => (
-            <option key={s.id} value={s.name} />
-          ))}
-        </datalist>
-
         <div className="space-y-3">
           {needs.map((n) => (
             <div key={n.key} className="rounded-xl p-4 grid grid-cols-1 sm:grid-cols-[1fr_1fr_90px_auto] gap-3 items-end"
               style={{ background: "#fff", border: "1px solid var(--line)" }}>
               <FormField label="Skill">
-                <input aria-label="Skill" required maxLength={64} value={n.skill} list="skill-options"
-                  placeholder="Pick or type, e.g. Svelte" onChange={(e) => updateNeed(n.key, { skill: e.target.value })}
-                  className={inputCls} style={inputStyle} />
+                <Combobox label="Skill" value={n.skill} options={(skills ?? []).map((s) => s.name)}
+                  onChange={(skill) => updateNeed(n.key, { skill })} />
               </FormField>
               <FormField label="Role title">
                 <input aria-label="Role title" required maxLength={64} value={n.roleTitle} placeholder="Frontend Engineer"
@@ -174,7 +173,7 @@ export function ProjectForm({
 
       <div className="flex gap-3 pt-2">
         <PrimaryButton type="submit" icon={null} disabled={pending}>{pending ? "Saving…" : submitLabel}</PrimaryButton>
-        <Link href={cancelHref} className="inline-flex items-center px-5 py-2.5 rounded-full text-sm font-medium"
+        <Link href={cancelHref} className="inline-flex items-center px-5 py-2.5 rounded-lg text-sm font-medium"
           style={{ border: "1px solid var(--line)" }}>
           Cancel
         </Link>

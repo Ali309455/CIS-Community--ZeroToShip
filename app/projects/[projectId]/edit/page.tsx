@@ -1,7 +1,8 @@
 "use client";
 
+import { toast } from "sonner";
 import { useParams, useRouter } from "next/navigation";
-import { PageHeader } from "@/components/shared/ui";
+import { PageHeader, Spinner } from "@/components/shared/ui";
 import { ProjectForm } from "@/components/projects/project-form";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
 import { useAuth } from "@/providers/auth-provider";
@@ -17,9 +18,9 @@ export default function EditProject() {
   return (
     <main className="min-h-screen px-6 py-12" style={{ background: "var(--paper)" }}>
       <div className="max-w-2xl mx-auto">
-        <PageHeader eyebrow="Your project" title="Edit project" backTo={back} backLabel="Project" />
+        <PageHeader title="Edit project" backTo={back} backLabel="Project" />
         {isLoading ? (
-          <p className="text-sm">Loading…</p>
+          <Spinner label="Loading project" />
         ) : !project || project.owner !== profile?.id ? (
           <p className="text-sm">Only the project owner can edit this project.</p>
         ) : (
@@ -31,7 +32,7 @@ export default function EditProject() {
             onSubmit={(values) =>
               update.mutate(values, {
                 onSuccess: () => router.push(back),
-                onError: (error) => alert(error.message),
+                onError: (error) => toast.error(error.message),
               })
             }
           />

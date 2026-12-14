@@ -18,11 +18,11 @@ export default function Browse() {
 }
 
 const STATUSES: { value: ProjectStatus | "all"; label: string }[] = [
-  { value: "all", label: "ALL" },
-  { value: "recruiting", label: "RECRUITING" },
-  { value: "in_progress", label: "IN PROGRESS" },
-  { value: "idea", label: "IDEA" },
-  { value: "completed", label: "COMPLETED" },
+  { value: "all", label: "All" },
+  { value: "recruiting", label: "Recruiting" },
+  { value: "in_progress", label: "In progress" },
+  { value: "idea", label: "Idea" },
+  { value: "completed", label: "Completed" },
 ];
 
 function BrowseContent() {
@@ -75,13 +75,13 @@ function BrowseContent() {
   return (
     <main className="min-h-screen" style={{ background: "var(--paper)" }}>
       <div
-        className="sticky top-14 z-40 px-6 py-4 border-b"
-        style={{ background: "rgba(243,245,241,0.95)", backdropFilter: "blur(12px)", borderColor: "var(--line)" }}
+        className="sticky top-16 z-40 px-6 py-4 border-b"
+        style={{ background: "rgba(246,247,251,0.95)", backdropFilter: "blur(12px)", borderColor: "var(--line)" }}
       >
         <div className="max-w-6xl mx-auto space-y-3">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "rgba(22,33,62,0.4)" }} />
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "rgba(0,32,72,0.64)" }} />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -95,11 +95,11 @@ function BrowseContent() {
                 <button
                   key={u}
                   onClick={() => setUniversity(u)}
-                  className="px-4 py-2 text-[11px] tracking-[0.06em] uppercase transition-all"
+                  className="px-4 py-2 text-xs transition-all"
                   style={{
                     fontFamily: "var(--font-mono)",
                     background: university === u ? "var(--signal)" : "#fff",
-                    color: university === u ? "var(--ink)" : "rgba(22,33,62,0.5)",
+                    color: university === u ? "var(--ink)" : "rgba(0,32,72,0.68)",
                   }}
                 >
                   {u === "all" ? "All Universities" : "My University"}
@@ -109,16 +109,16 @@ function BrowseContent() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <SlidersHorizontal size={14} className="self-center mr-1" style={{ color: "rgba(22,33,62,0.4)" }} />
+            <SlidersHorizontal size={14} className="self-center mr-1" style={{ color: "rgba(0,32,72,0.64)" }} />
             {STATUSES.map(({ value, label }) => (
               <button
                 key={value}
                 onClick={() => setActiveStatus(value)}
-                className="text-[10px] tracking-[0.08em] px-3 py-1 rounded-full transition-all"
+                className="text-xs px-3 py-1 rounded-full transition-all"
                 style={{
                   fontFamily: "var(--font-mono)",
                   background: activeStatus === value ? "var(--ink)" : "transparent",
-                  color: activeStatus === value ? "var(--paper)" : "rgba(22,33,62,0.5)",
+                  color: activeStatus === value ? "var(--paper)" : "rgba(0,32,72,0.68)",
                   border: `1px solid ${activeStatus === value ? "var(--ink)" : "var(--line)"}`,
                 }}
               >
@@ -128,7 +128,7 @@ function BrowseContent() {
             {hasFilters && (
               <button
                 onClick={clearFilters}
-                className="inline-flex items-center gap-1 text-[10px] tracking-[0.06em] uppercase px-3 py-1 rounded-full transition-all hover:opacity-70"
+                className="inline-flex items-center gap-1 text-xs px-3 py-1 rounded-full transition-all hover:opacity-70"
                 style={{ fontFamily: "var(--font-mono)", color: "var(--alert)", border: "1px solid var(--alert)" }}
               >
                 <X size={10} /> Clear
@@ -156,16 +156,16 @@ function BrowseContent() {
             <h1 className="text-2xl font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
               Project Directory
             </h1>
-            <p className="text-sm mt-1" style={{ fontFamily: "var(--font-mono)", color: "rgba(22,33,62,0.45)", fontSize: 11 }}>
-              {projectsLoading ? "LOADING PROJECTS&hellip;" : `${filtered.length} PROJECT${filtered.length !== 1 ? "S" : ""}`}
+            <p className="text-sm mt-1" style={{ fontFamily: "var(--font-mono)", color: "rgba(0,32,72,0.64)", fontSize: 13 }}>
+              {projectsLoading ? "Loading projects" : `${filtered.length} project${filtered.length !== 1 ? "s" : ""}`}
             </p>
           </div>
           {activeSkills.size > 0 && (
             <div className="flex items-center gap-2">
-              <span className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>Filtering by:</span>
+              <span className="text-xs" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>Filtering by:</span>
               {Array.from(activeSkills).map((s) => (
-                <span key={s} className="text-[10px] tracking-[0.04em] px-2 py-0.5 rounded" style={{ fontFamily: "var(--font-mono)", background: "var(--signal)", color: "var(--ink)" }}>
-                  {s.toUpperCase()}
+                <span key={s} className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ fontFamily: "var(--font-mono)", background: "var(--signal)", color: "var(--ink)" }}>
+                  {s}
                 </span>
               ))}
             </div>
@@ -179,12 +179,12 @@ function BrowseContent() {
             <p className="text-2xl mb-2" style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}>
               No projects match these filters.
             </p>
-            <p className="text-sm mb-6" style={{ fontFamily: "var(--font-body)", color: "rgba(22,33,62,0.5)" }}>
+            <p className="text-sm mb-6" style={{ fontFamily: "var(--font-body)", color: "rgba(0,32,72,0.68)" }}>
               Try clearing some filters to see more results.
             </p>
             <button
               onClick={clearFilters}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold transition-all hover:opacity-90"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
               style={{ background: "var(--signal)", color: "var(--ink)" }}
             >
               Clear all filters
