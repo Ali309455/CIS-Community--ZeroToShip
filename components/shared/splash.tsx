@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LogoLoader } from "@/components/shared/brand";
+
+// Static markup, so React does not compare it with the page: browser extensions
+// sometimes edit this overlay before hydration, which would raise a mismatch error.
+const MARK = (w: number, h: number) =>
+  `<div class="flex flex-col items-center gap-3" role="status" aria-live="polite">` +
+  `<img src="/brand/loader.webp" alt="" width="${w}" height="${h}" class="pb-on-light" aria-hidden="true">` +
+  `<img src="/brand/loader-dark.webp" alt="" width="${w}" height="${h}" class="pb-on-dark" aria-hidden="true">` +
+  `<span class="sr-only">Loading</span></div>`;
+const HTML = { __html: MARK(213, 166) };
 
 /** Covers the first load of the site, then fades away. Later navigation does not show it. */
 export default function Splash() {
@@ -21,8 +29,6 @@ export default function Splash() {
 
   if (phase === "done") return null;
   return (
-    <div suppressHydrationWarning className={`pb-splash ${phase === "fade" ? "pb-splash-out" : ""}`}>
-      <LogoLoader size={112} />
-    </div>
+    <div suppressHydrationWarning className={`pb-splash ${phase === "fade" ? "pb-splash-out" : ""}`} dangerouslySetInnerHTML={HTML} />
   );
 }
