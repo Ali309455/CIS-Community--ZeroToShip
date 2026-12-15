@@ -8,8 +8,8 @@ export default function Splash() {
   const [phase, setPhase] = useState<"show" | "fade" | "done">("show");
 
   useEffect(() => {
-    // Long enough to see the mark assemble once, without holding people up.
-    const fade = setTimeout(() => setPhase("fade"), Math.max(0, 1100 - performance.now()));
+    // Long enough for the two people to join once, without holding people up.
+    const fade = setTimeout(() => setPhase("fade"), 2300);
     return () => clearTimeout(fade);
   }, []);
 
