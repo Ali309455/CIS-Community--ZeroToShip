@@ -21,7 +21,7 @@ export default function Splash() {
 
   if (phase === "done") return null;
   return (
-    <div className={`pb-splash ${phase === "fade" ? "pb-splash-out" : ""}`}>
+    <div suppressHydrationWarning className={`pb-splash ${phase === "fade" ? "pb-splash-out" : ""}`}>
       <LogoLoader size={112} />
     </div>
   );
