@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { motion, useInView } from "motion/react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { LogoLoader } from "@/components/shared/brand";
 import type { Project, ProjectStatus } from "@/lib/models";
 import { STATUS_META } from "@/lib/models";
@@ -122,7 +123,7 @@ export function RoleCard({
       </div>
       <div className="flex justify-between items-center border-t mt-4 pt-3 font-semibold">
         <span>{spots(spotsOpen)}</span>
-        <span className="pb-link">{href ? "Apply" : "Preview"}</span>
+        <span className="pb-link inline-flex items-center gap-1.5">{href ? "Apply" : "Preview"}<ArrowRight size={16} className="pb-arrow" /></span>
       </div>
       {match && <span className="sr-only">Matches your skills</span>}
     </>
@@ -196,8 +197,8 @@ export function PageHeader({
   return (
     <div className="mb-6">
       {backTo && (
-        <Link href={backTo} className="inline-block text-sm font-semibold mb-4 hover:underline">
-          ← {backLabel ?? "Back"}
+        <Link href={backTo} className="inline-flex items-center gap-1.5 text-sm font-semibold mb-4 hover:underline">
+          <ArrowLeft size={15} className="pb-arrow pb-arrow-back" /> {backLabel ?? "Back"}
         </Link>
       )}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">

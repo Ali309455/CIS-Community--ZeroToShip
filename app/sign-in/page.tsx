@@ -180,7 +180,7 @@ export default function SignIn() {
                   Signing in&hellip;
                 </span>
               ) : (
-                <>Sign in <ArrowRight size={15} /></>
+                <>Sign in <ArrowRight size={15} className="pb-arrow" /></>
               )}
             </button>
           </form>

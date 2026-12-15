@@ -241,7 +241,7 @@ export default function SignUp() {
                   className="w-full flex items-center justify-center gap-2 py-3.5 rounded-sm text-sm font-semibold mt-2 transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline"
                   style={{ background: "var(--signal)", color: "var(--on-signal)", fontFamily: "var(--font-body)" }}
                 >
-                  Continue <ArrowRight size={15} />
+                  Continue <ArrowRight size={15} className="pb-arrow" />
                 </button>
               </form>
             )}
@@ -338,7 +338,7 @@ export default function SignUp() {
                       Creating account&hellip;
                     </span>
                   ) : (
-                    <>Create account <ArrowRight size={15} /></>
+                    <>Create account <ArrowRight size={15} className="pb-arrow" /></>
                   )}
                 </button>
 

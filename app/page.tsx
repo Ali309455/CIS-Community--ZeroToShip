@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { TeamCanvas } from "@/components/home/team-canvas";
 import { SkillTag, ProjectCard, RoleCard, ProjectGridSkeleton, SkillTagSkeleton } from "@/components/shared/ui";
 import { useProjects } from "@/hooks/use-projects";
@@ -54,7 +55,7 @@ export default function Landing() {
               PeerBuild lists student projects on campus and the roles they still need filled.
             </p>
             <div className="flex flex-wrap gap-3 mt-8">
-              <Link href="/browse" className="pb-btn pb-btn-signal">Browse open roles</Link>
+              <Link href="/browse" className="pb-btn pb-btn-signal">Browse open roles <ArrowRight size={18} className="pb-arrow" /></Link>
               <Link href={post} className="pb-btn pb-btn-line">Post a project</Link>
             </div>
           </div>
@@ -65,7 +66,7 @@ export default function Landing() {
         <section className="max-w-[80rem] mx-auto px-4 sm:px-8 py-16">
           <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
             <h2 className="pb-h2">Open right now</h2>
-            <Link href="/browse" className="pb-link">See all roles</Link>
+            <Link href="/browse" className="pb-link inline-flex items-center gap-1.5">See all roles <ArrowRight size={16} className="pb-arrow" /></Link>
           </div>
           {isLoading ? (
             <ProjectGridSkeleton count={3} />
@@ -134,7 +135,7 @@ export default function Landing() {
       <section className="max-w-[80rem] mx-auto px-4 sm:px-8 py-20">
         <h2 className="pb-h1 max-w-2xl">Your next teammate is already on campus.</h2>
         <div className="flex flex-wrap gap-3 mt-7">
-          <Link href={post} className="pb-btn">{profile ? "Post a project" : "Create account"}</Link>
+          <Link href={post} className="pb-btn">{profile ? "Post a project" : "Create account"} <ArrowRight size={18} className="pb-arrow" /></Link>
           <Link href="/browse" className="pb-btn pb-btn-line">Browse first</Link>
         </div>
       </section>

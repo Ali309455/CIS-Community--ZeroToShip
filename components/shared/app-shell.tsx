@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Shine } from "@/components/shared/shine";
 import { ThemeToggle } from "@/components/shared/theme";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -154,6 +155,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         }
         html { scroll-behavior: smooth; }
       `}</style>
+      <Shine />
       {!isAuth && <Nav />}
       {PROTECTED.some((r) => r.test(pathname)) ? <RequireAuth>{children}</RequireAuth> : children}
       {!isAuth && <Footer />}

@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useRemoveMember } from "@/hooks/use-team";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
-import { X, ArrowRight } from "lucide-react";
+import { X, ArrowRight, ArrowLeft } from "lucide-react";
 import { StatusBadge, FormField, inputCls, inputStyle } from "@/components/shared/ui";
 import { useProject } from "@/hooks/use-projects";
 import { useApply } from "@/hooks/use-applications";
@@ -138,7 +138,7 @@ function ApplyModal({
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm text-sm font-semibold transition-all hover:opacity-90"
                     style={{ background: "var(--signal)", color: "var(--on-signal)", fontFamily: "var(--font-body)" }}
                   >
-                    View my applications <ArrowRight size={14} />
+                    View my applications <ArrowRight size={14} className="pb-arrow" />
                   </Link>
                   <button
                     onClick={handleClose}
@@ -288,7 +288,7 @@ function ApplyModal({
                       className="inline-flex items-center gap-2 px-6 py-2.5 rounded-sm text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2"
                       style={{ background: "var(--signal)", color: "var(--on-signal)", fontFamily: "var(--font-body)" }}
                     >
-                      Submit application <ArrowRight size={14} />
+                      Submit application <ArrowRight size={14} className="pb-arrow" />
                     </button>
                     <button
                       type="button"
@@ -350,7 +350,7 @@ export default function ProjectDetail() {
   return (
     <main className="min-h-screen">
       <div className="pb-wrap">
-        <Link href="/browse" className="inline-block text-sm font-semibold mb-4 hover:underline">← Browse</Link>
+        <Link href="/browse" className="inline-flex items-center gap-1.5 text-sm font-semibold mb-4 hover:underline"><ArrowLeft size={15} className="pb-arrow pb-arrow-back" /> Browse</Link>
 
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-3">
           <h1 className="pb-h1 break-words min-w-0">{project.title}</h1>
