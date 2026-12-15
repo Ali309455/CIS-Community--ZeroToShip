@@ -24,20 +24,14 @@ export function Logo({ light = false, height = 30 }: { light?: boolean; height?:
   );
 }
 
-/**
- * The mark assembling itself: the two people come together, then the code appears.
- * Used for the splash screen and every full-area wait.
- */
+/** The animated PeerBuild mark. Used for the splash screen and every full-area wait. */
 export function LogoLoader({ size = 88, label }: { size?: number; label?: string }) {
+  const width = Math.round(size * 1.9);
+  const height = Math.round((width * 295) / 378);
   return (
-    <div className="flex flex-col items-center gap-4" role="status" aria-live="polite">
-      <div className="pb-loader" style={{ width: size, height: (size * 386) / 354 }} aria-hidden="true">
-        <img src="/brand/layer-navy.png" alt="" className="pb-loader-navy pb-on-light" />
-        <img src="/brand/layer-navy-light.png" alt="" className="pb-loader-navy pb-on-dark" />
-        <img src="/brand/layer-orange.png" alt="" className="pb-loader-orange" />
-        <img src="/brand/layer-code.png" alt="" className="pb-loader-code pb-on-light" />
-        <img src="/brand/layer-code-light.png" alt="" className="pb-loader-code pb-on-dark" />
-      </div>
+    <div className="flex flex-col items-center gap-3" role="status" aria-live="polite">
+      <img src="/brand/loader.webp" alt="" width={width} height={height} className="pb-on-light" aria-hidden="true" />
+      <img src="/brand/loader-dark.webp" alt="" width={width} height={height} className="pb-on-dark" aria-hidden="true" />
       <span className={label ? "text-sm text-muted-text" : "sr-only"}>{label ?? "Loading"}</span>
     </div>
   );

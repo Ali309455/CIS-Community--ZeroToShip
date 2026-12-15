@@ -261,28 +261,6 @@ button:not(:disabled) { cursor: pointer; }
 @keyframes pb-pop { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes pb-fade { from { opacity: 0; } }
 
-/* Logo loader: two people join, then the code symbol appears. */
-.pb-loader { position: relative; }
-.pb-loader img { position: absolute; inset: 0; width: 100%; height: 100%; animation: 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
-.pb-loader-navy { animation-name: pb-join-left !important; }
-.pb-loader-orange { animation-name: pb-join-right !important; }
-.pb-loader-code { animation-name: pb-code !important; }
-@keyframes pb-join-left {
-  0% { opacity: 0; transform: translateX(-22%); }
-  30%, 85% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: none; }
-}
-@keyframes pb-join-right {
-  0%, 8% { opacity: 0; transform: translateX(22%); }
-  38%, 85% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: none; }
-}
-@keyframes pb-code {
-  0%, 36% { opacity: 0; transform: scale(0.6); }
-  54%, 85% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: none; }
-}
-
 .pb-splash {
   position: fixed;
   inset: 0;
@@ -295,12 +273,7 @@ button:not(:disabled) { cursor: pointer; }
 }
 .pb-splash-out { opacity: 0; pointer-events: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  .pb-loader img { animation: none !important; }
-}
-
 /* Both logo colourways are in the page; the theme picks one. */
 .pb-on-dark { display: none !important; }
 .dark .pb-on-dark { display: inline-block !important; }
-.dark .pb-loader .pb-on-dark { display: block !important; }
 .dark .pb-on-light { display: none !important; }
