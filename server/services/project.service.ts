@@ -1,3 +1,4 @@
+import { cached } from "@/server/cache";
 import { getTables, databaseId, tableIds, Query, ID, listAll, listIn, findRow } from "../client";
 import { HttpError, text } from "../http";
 import type { ProjectRow, ProjectMemberRow, ProjectSkillNeedRow, SkillRow, UserRow } from "@/app/types";
@@ -78,7 +79,8 @@ export async function listProjects(filters: {
   if (filters.status && filters.status !== "all") queries.push(Query.equal("status", filters.status));
   if (filters.ownerId) queries.push(Query.equal("ownerId", filters.ownerId));
 
-  let projects = await hydrate(await listAll<ProjectRow>(tableIds.projects, queries));
+  const key = `projects:${filters.status ?? ""}:${filters.ownerId ?? ""}`;
+  let projects = await cached(key, 20_000, async () => hydrate(await listAll<ProjectRow>(tableIds.projects, queries)));
   if (filters.skill) {
     const wanted = filters.skill.toLowerCase();
     projects = projects.filter((p) => p.skills.some((s) => s.toLowerCase() === wanted));

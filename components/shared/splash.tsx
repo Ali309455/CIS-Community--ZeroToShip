@@ -17,7 +17,7 @@ export default function Splash() {
 
   useEffect(() => {
     // Long enough for the two people to join once, without holding people up.
-    const fade = setTimeout(() => setPhase("fade"), 2300);
+    const fade = setTimeout(() => setPhase("fade"), 1700);
     return () => clearTimeout(fade);
   }, []);
 

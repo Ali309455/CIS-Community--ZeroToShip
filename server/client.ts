@@ -1,5 +1,6 @@
 import { Client, TablesDB, Query, ID } from "node-appwrite";
 import type { Models } from "node-appwrite";
+import { bumpData } from "@/server/cache";
 
 // Server only. Uses the secret API key, so every permission check must happen
 // in the service layer before touching the database.
@@ -12,7 +13,19 @@ export function getTables() {
       .setEndpoint(process.env.NEXT_PUBLIC_APPWRITE_URL ?? "")
       .setProject(process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID ?? "")
       .setKey(process.env.APPWRITE_API_KEY ?? "");
-    _tables = new TablesDB(client);
+    const tables = new TablesDB(client);
+    // Any write makes cached lists out of date.
+    for (const name of ["createRow", "updateRow", "deleteRow"] as const) {
+      const original = tables[name].bind(tables) as (...args: unknown[]) => Promise<unknown>;
+      (tables as unknown as Record<string, unknown>)[name] = async (...args: unknown[]) => {
+        try {
+          return await original(...args);
+        } finally {
+          bumpData();
+        }
+      };
+    }
+    _tables = tables;
   }
   return _tables;
 }
