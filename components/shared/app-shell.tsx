@@ -137,7 +137,14 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
     if (!loading && !profile && !error) router.replace("/sign-in");
   }, [loading, profile, error, router]);
 
-  if (!profile && error) return <main className="min-h-screen px-6 py-16 text-sm text-center">{error}</main>;
+  if (!profile && error) {
+    return (
+      <main className="min-h-screen px-6 py-16 text-center">
+        <p className="text-sm max-w-md mx-auto mb-5">{error}</p>
+        <button type="button" onClick={() => window.location.reload()} className="pb-btn pb-btn-signal">Try again</button>
+      </main>
+    );
+  }
 
   if (!profile) return <PageLoader />;
   return <>{children}</>;

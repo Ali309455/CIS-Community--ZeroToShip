@@ -292,6 +292,9 @@ button:not(:disabled) { cursor: pointer; }
   transition: opacity 0.35s ease;
 }
 .pb-splash-out { opacity: 0; pointer-events: none; }
+/* Failsafe: if scripts never finish, the cover still clears so the page is usable. */
+.pb-splash { animation: pb-splash-failsafe 0.4s ease 6s forwards; }
+@keyframes pb-splash-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 
 /* Both logo colourways are in the page; the theme picks one. */
 .pb-on-dark { display: none !important; }

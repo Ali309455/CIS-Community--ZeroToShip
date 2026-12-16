@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import authService from "@/app/appwrite/auth";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, withTimeout } from "@/lib/api-client";
 import { clearToken } from "@/lib/auth-token";
 import type { UserProfile } from "@/lib/models";
 
@@ -28,17 +28,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setError(null);
       clearToken();
-      const account = await authService.getCurrentUser();
+      const account = await withTimeout(authService.getCurrentUser(), 15_000, "Signing in is taking too long. Check your connection and try again.");
       if (!account) {
         setProfile(null);
         return "Your browser did not keep the sign-in session. Allow cookies and check that localhost is added as a Web platform in Appwrite.";
       }
-      setProfile(await apiClient<UserProfile>("/api/users/me"));
+      setProfile(await withTimeout(apiClient<UserProfile>("/api/users/me"), 20_000, "Loading your profile is taking too long. Check your connection and try again."));
       await queryClient.invalidateQueries();
       return null;
     } catch (e) {
       console.error("Auth refresh error:", e);
-      const message = `Signed in, but your profile could not be loaded: ${e instanceof Error ? e.message : "unknown error"}`;
+      const message = e instanceof Error && /too long/.test(e.message) ? e.message : `Signed in, but your profile could not be loaded: ${e instanceof Error ? e.message : "unknown error"}`;
       setError(message);
       return message;
     } finally {
