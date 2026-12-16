@@ -129,6 +129,8 @@ function buildSchema(): TableSchema[] {
         },
         // Profile photo, a small cropped image stored as a data URL.
         { type: "mediumtext", key: "avatar", required: false },
+        // The email address that has been confirmed. Matches `email` once verified.
+        { type: "varchar", key: "verifiedEmail", size: 320, required: false },
       ],
       indexes: [
         {

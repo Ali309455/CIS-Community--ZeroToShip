@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { listProjects, createProject } from "@/server/services/project.service";
-import { ensureProfile, getUserProfile } from "@/server/services/profile.service";
+import { assertEmailVerified, ensureProfile, getUserProfile } from "@/server/services/profile.service";
 import { handle, readJson, requireUser } from "@/server/http";
 
 export async function GET(request: NextRequest) {
@@ -20,6 +20,7 @@ export async function POST(request: NextRequest) {
   return handle(async () => {
     const account = await requireUser(request);
     await ensureProfile(account);
+    await assertEmailVerified(account.$id);
     const profile = await getUserProfile(account.$id);
     return createProject(account.$id, profile.name, await readJson(request));
   }, 201);

@@ -13,6 +13,8 @@ Built with Next.js, Appwrite and TanStack Query.
 5. `npm run setup:db` creates the tables and starter skills. Run it again after pulling schema changes (profile photos need the new `avatar` column on `users`).
 6. `npm run dev` and open http://localhost:3000.
 
+Email confirmation uses [Resend](https://resend.com): add `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL` to `.env.local` (see `env.local.example`). Verify your sending domain in Resend, or it only delivers to your own address. Without a key, emails are printed in the server console in development. Run `npm run setup:db` once for the new `verifiedEmail` column.
+
 Optional: enable Google and GitHub under Appwrite → Auth → Settings to use those buttons.
 
 ## How it fits together

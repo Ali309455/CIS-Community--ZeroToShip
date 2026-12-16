@@ -60,6 +60,7 @@ export interface UserProfile {
   university: string;
   /** Profile photo as a data URL, or empty. */
   avatar: string;
+  emailVerified: boolean;
   skills: SkillDisplay[];
   links: UserLink[];
   projectIds: string[];

@@ -8,9 +8,20 @@ const PLATFORMS = ["linkedin", "github", "portfolio", "twitter", "other"];
 const TO_DB = { learning: "beginner", comfortable: "intermediate", strong: "expert" } as const;
 const FROM_DB = { beginner: "learning", intermediate: "comfortable", expert: "strong" } as const;
 
-/** Creates the profile row the first time an account is seen. */
-export async function ensureProfile(account: { $id: string; name: string; email: string }) {
-  if (await findRow<UserRow>(tableIds.users, account.$id)) return;
+const same = (a?: string | null, b?: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+
+/**
+ * Creates the profile row the first time an account is seen. Returns true when it was just created.
+ * Accounts that arrive already verified (Google, GitHub) are marked verified here too.
+ */
+export async function ensureProfile(account: { $id: string; name: string; email: string; emailVerification?: boolean }) {
+  const existing = await findRow<UserRow>(tableIds.users, account.$id);
+  if (existing) {
+    if (account.emailVerification && !same(existing.verifiedEmail, existing.email)) {
+      await getTables().updateRow({ databaseId, tableId: tableIds.users, rowId: account.$id, data: { verifiedEmail: existing.email } });
+    }
+    return false;
+  }
   try {
     await getTables().createRow({
       databaseId,
@@ -21,10 +32,32 @@ export async function ensureProfile(account: { $id: string; name: string; email:
         email: account.email,
         department: "",
         university: "",
+        ...(account.emailVerification ? { verifiedEmail: account.email } : {}),
       },
     });
+    return true;
   } catch (error) {
     if ((error as { code?: number }).code !== 409) throw error; // created by a parallel request
+    return false; // created by a parallel request
+  }
+}
+
+/** Stops people with an unconfirmed email from posting or applying. */
+export async function assertEmailVerified(userId: string) {
+  const user = await findRow<UserRow>(tableIds.users, userId);
+  if (!user || !same(user.verifiedEmail, user.email)) {
+    throw new HttpError(403, "Confirm your email first. Use the banner at the top of the page to get a link.");
+  }
+}
+
+/** Marks an address confirmed, if it is still the one on the account. */
+export async function markEmailVerified(userId: string, email: string) {
+  const user = await findRow<UserRow>(tableIds.users, userId);
+  if (!user || !same(user.email, email)) {
+    throw new HttpError(400, "This link is for an email address that is no longer on your account.");
+  }
+  if (!same(user.verifiedEmail, user.email)) {
+    await getTables().updateRow({ databaseId, tableId: tableIds.users, rowId: userId, data: { verifiedEmail: user.email } });
   }
 }
 
@@ -50,6 +83,7 @@ export async function getUserProfile(userId: string, includeEmail = false): Prom
     department: user.department ?? "",
     university: user.university ?? "",
     avatar: user.avatar ?? "",
+    emailVerified: same(user.verifiedEmail, user.email),
     skills: userSkills.map((s) => ({
       id: s.$id,
       label: skillMap.get(s.skillId) ?? "Other",

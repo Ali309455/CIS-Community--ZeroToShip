@@ -9,6 +9,7 @@ import { Menu, X, LogOut, Settings, User } from "lucide-react";
 import * as Menu_ from "@radix-ui/react-dropdown-menu";
 import { Logo, PageLoader } from "@/components/shared/brand";
 import { useAuth } from "@/providers/auth-provider";
+import { VerifyBanner } from "@/components/shared/verify-banner";
 import { Skeleton, UserAvatar } from "@/components/shared/ui";
 
 function UserMenu({ id, name, avatar, onSignOut }: { id: string; name: string; avatar: string; onSignOut: () => void }) {
@@ -162,6 +163,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       `}</style>
       <Shine />
       {!isAuth && <Nav />}
+      {!isAuth && <VerifyBanner />}
       {PROTECTED.some((r) => r.test(pathname)) ? <RequireAuth>{children}</RequireAuth> : children}
       {!isAuth && <Footer />}
     </div>
