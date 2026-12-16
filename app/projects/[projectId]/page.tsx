@@ -8,20 +8,11 @@ import { useRemoveMember } from "@/hooks/use-team";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { X, ArrowRight, ArrowLeft } from "lucide-react";
-import { StatusBadge, FormField, inputCls, inputStyle } from "@/components/shared/ui";
+import { StatusBadge, FormField, inputCls, inputStyle, UserAvatar } from "@/components/shared/ui";
 import { useProject } from "@/hooks/use-projects";
 import { useApply } from "@/hooks/use-applications";
 import { PageLoader } from "@/components/shared/brand";
 import { useAuth } from "@/providers/auth-provider";
-
-function Avatar({ initials }: { initials: string }) {
-  return (
-    <div className="w-11 h-11 flex items-center justify-center shrink-0 font-extrabold"
-      style={{ background: "var(--solid)", color: "var(--on-solid)" }}>
-      {initials}
-    </div>
-  );
-}
 
 interface Need {
   id: string;
@@ -402,7 +393,7 @@ export default function ProjectDetail() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {project.team.map((m) => (
               <div key={m.userId} className="pb-card p-4 flex items-center gap-3">
-                <Avatar initials={m.initials} />
+                <UserAvatar name={m.name} src={m.avatar} className="w-11 h-11 text-sm" />
                 <div className="flex-1 min-w-0">
                   <Link href={`/u/${m.userId}`} className="font-bold hover:underline block truncate">{m.name}</Link>
                   <p className="text-sm text-muted-text truncate">{m.role}</p>

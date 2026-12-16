@@ -68,12 +68,24 @@ export async function getUserProfile(userId: string, includeEmail = false): Prom
   };
 }
 
+/** Makes the stored rows match `rows`, touching only what changed (each write is a slow round trip). */
 async function replaceRows(tableId: string, userId: string, rows: Record<string, unknown>[]) {
+  const keyOf = (r: Record<string, unknown>) => JSON.stringify([r.platform, r.url, r.skillId, r.proficiencyLevel]);
   const old = await listAll(tableId, [Query.equal("userId", userId)]);
-  for (const row of old) await getTables().deleteRow({ databaseId, tableId, rowId: row.$id });
-  for (const data of rows) {
-    await getTables().createRow({ databaseId, tableId, rowId: ID.unique(), data: { userId, ...data } });
-  }
+  const wanted = new Set(rows.map(keyOf));
+  const kept = new Set<string>();
+  const stale = old.filter((row) => {
+    const key = keyOf(row as unknown as Record<string, unknown>);
+    if (wanted.has(key) && !kept.has(key)) return !kept.add(key); // keep the first match only
+    return true;
+  });
+  const fresh = rows.filter((r) => !kept.has(keyOf(r)));
+  await Promise.all([
+    ...stale.map((row) => getTables().deleteRow({ databaseId, tableId, rowId: row.$id })),
+    ...fresh.map((data) =>
+      getTables().createRow({ databaseId, tableId, rowId: ID.unique(), data: { userId, ...data } }),
+    ),
+  ]);
 }
 
 /** Updates only the fields that are present. Everything is validated before any write. */

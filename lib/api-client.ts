@@ -37,10 +37,10 @@ export async function apiClient<T = unknown>(url: string, options: ApiClientOpti
 
   let response: Response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(20_000), ...fetchOptions, headers });
+    response = await fetch(url, { signal: AbortSignal.timeout(fetchOptions.method && fetchOptions.method !== "GET" ? 60_000 : 20_000), ...fetchOptions, headers });
   } catch (e) {
     if (e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError")) {
-      throw new ApiError(0, "The server is taking too long to answer. Check your connection and try again.");
+      throw new ApiError(0, "The server is taking too long to answer. If you were saving, refresh to see whether it went through.");
     }
     throw e;
   }

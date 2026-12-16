@@ -17,6 +17,8 @@ export interface TeamMember {
   name: string;
   role: string;
   initials: string;
+  /** Profile photo. Only sent with a single project, never in lists. */
+  avatar?: string;
 }
 
 export interface SkillNeed {

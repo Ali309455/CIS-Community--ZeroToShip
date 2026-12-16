@@ -9,7 +9,7 @@ import { skillIdsByName } from "./skill.service";
 const STATUSES = ["idea", "in_progress", "recruiting", "completed"];
 const SCALES = ["personal", "industry_level"];
 
-async function hydrate(rows: ProjectRow[]): Promise<Project[]> {
+async function hydrate(rows: ProjectRow[], withAvatars = false): Promise<Project[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.$id);
   const [members, needs] = await Promise.all([
@@ -23,16 +23,18 @@ async function hydrate(rows: ProjectRow[]): Promise<Project[]> {
   const userMap = new Map(users.map((u) => [u.$id, u]));
   const skillMap = new Map(skills.map((s) => [s.$id, s.name]));
 
+  const photo = (u?: UserRow) => (withAvatars && u?.avatar ? { avatar: u.avatar } : {});
+
   return rows.map((row) => {
     const owner = userMap.get(row.ownerId);
     const ownerName = owner?.name ?? row.ownerName;
     const team: TeamMember[] = [
-      { userId: row.ownerId, name: ownerName, role: "Owner", initials: initials(ownerName) },
+      { userId: row.ownerId, name: ownerName, role: "Owner", initials: initials(ownerName), ...photo(owner) },
       ...members
         .filter((m) => m.projectId === row.$id && m.userId !== row.ownerId)
         .map((m) => {
           const name = userMap.get(m.userId)?.name ?? "Member";
-          return { userId: m.userId, name, role: m.role, initials: initials(name) };
+          return { userId: m.userId, name, role: m.role, initials: initials(name), ...photo(userMap.get(m.userId)) };
         }),
     ];
     const needList: SkillNeed[] = needs
@@ -65,7 +67,7 @@ async function hydrate(rows: ProjectRow[]): Promise<Project[]> {
 export async function getProjectById(id: string): Promise<Project> {
   const row = await findRow<ProjectRow>(tableIds.projects, id);
   if (!row) throw new HttpError(404, "Project not found");
-  return (await hydrate([row]))[0];
+  return (await hydrate([row], true))[0];
 }
 
 export async function listProjects(filters: {
