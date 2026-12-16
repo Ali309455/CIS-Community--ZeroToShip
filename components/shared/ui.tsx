@@ -4,6 +4,7 @@ import { useRef } from "react";
 import Link from "next/link";
 import { motion, useInView } from "motion/react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { initials } from "@/lib/format";
 import { LogoLoader } from "@/components/shared/brand";
 import type { Project, ProjectStatus } from "@/lib/models";
 import { STATUS_META } from "@/lib/models";
@@ -246,3 +247,17 @@ export function FormField({ label, children, hint }: { label: string; children: 
 
 export const inputCls = "pb-control w-full px-3 h-12 text-base";
 export const inputStyle: React.CSSProperties = {};
+
+/** A profile photo, or the person's initials until they add one. The photo is always centred and cropped to fit. */
+export function UserAvatar({ name, src, className = "w-10 h-10 text-sm" }: { name: string; src?: string; className?: string }) {
+  const base = `${className} shrink-0 overflow-hidden flex items-center justify-center font-extrabold`;
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element -- small data URL, nothing to optimise
+    return <img src={src} alt={name} className={`${base} object-cover object-center`} />;
+  }
+  return (
+    <span className={base} style={{ background: "var(--signal)", color: "var(--on-signal)" }} aria-label={name}>
+      {initials(name)}
+    </span>
+  );
+}

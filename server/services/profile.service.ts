@@ -49,6 +49,7 @@ export async function getUserProfile(userId: string, includeEmail = false): Prom
     email: includeEmail ? user.email : "",
     department: user.department ?? "",
     university: user.university ?? "",
+    avatar: user.avatar ?? "",
     skills: userSkills.map((s) => ({
       id: s.$id,
       label: skillMap.get(s.skillId) ?? "Other",
@@ -81,6 +82,15 @@ export async function updateProfile(userId: string, body: Record<string, unknown
   if (body.name !== undefined) data.name = text(body.name, "Name", 128);
   if (body.department !== undefined) data.department = text(body.department, "Department", 128, false);
   if (body.university !== undefined) data.university = text(body.university, "University", 128, false);
+
+  if (body.avatar !== undefined) {
+    const avatar = typeof body.avatar === "string" ? body.avatar : "";
+    // Only small images the app itself produced, so nothing else can be stored here.
+    if (avatar && (avatar.length > 150_000 || !/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(avatar))) {
+      throw new HttpError(400, "That photo could not be used. Pick another image.");
+    }
+    data.avatar = avatar;
+  }
 
   let links: { platform: string; url: string }[] | null = null;
   if (Array.isArray(body.links)) {

@@ -24,6 +24,8 @@ export interface UserRow extends Models.Row {
   email: string;
   department: string;
   university: string;
+  /** Cropped profile photo as a data URL. Empty until one is set. */
+  avatar?: string | null;
   // NOTE: no password field — handled entirely by Appwrite Auth (Account API).
   // $id here is intentionally the SAME as the Appwrite Auth user ID, so the
   // profile row can always be looked up directly by rowId = accountId.

@@ -8,20 +8,18 @@ import Link from "next/link";
 import { Menu, X, LogOut, Settings, User } from "lucide-react";
 import * as Menu_ from "@radix-ui/react-dropdown-menu";
 import { Logo, PageLoader } from "@/components/shared/brand";
-import { initials } from "@/lib/format";
 import { useAuth } from "@/providers/auth-provider";
-import { Skeleton } from "@/components/shared/ui";
+import { Skeleton, UserAvatar } from "@/components/shared/ui";
 
-function UserMenu({ id, name, onSignOut }: { id: string; name: string; onSignOut: () => void }) {
+function UserMenu({ id, name, avatar, onSignOut }: { id: string; name: string; avatar: string; onSignOut: () => void }) {
   const item = "flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer outline-none data-[highlighted]:bg-raise";
   return (
     <Menu_.Root modal={false}>
       <Menu_.Trigger
         aria-label="Account menu"
-        className="w-10 h-10 text-sm font-extrabold flex items-center justify-center"
-        style={{ background: "var(--signal)", color: "var(--on-signal)" }}
+        className="block"
       >
-        {initials(name)}
+        <UserAvatar name={name} src={avatar} />
       </Menu_.Trigger>
       <Menu_.Portal>
         <Menu_.Content align="end" sideOffset={8} className="pb-pop z-[60] w-52 border bg-surface text-ink p-1 shadow-xl">
@@ -85,7 +83,7 @@ function Nav() {
             <>
               <Link href="/new" className="pb-btn hidden md:inline-flex">Post a project</Link>
               <div className="hidden md:block">
-                <UserMenu id={profile.id} name={profile.name} onSignOut={() => logout()} />
+                <UserMenu id={profile.id} name={profile.name} avatar={profile.avatar} onSignOut={() => logout()} />
               </div>
             </>
           ) : (

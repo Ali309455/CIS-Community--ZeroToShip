@@ -77,6 +77,11 @@ type ColumnDef =
       key: string;
       required: boolean;
       xdefault?: string;
+    }
+  | {
+      type: "mediumtext";
+      key: string;
+      required: boolean;
     };
 
 type IndexDef = {
@@ -122,6 +127,8 @@ function buildSchema(): TableSchema[] {
           size: 128,
           required: true,
         },
+        // Profile photo, a small cropped image stored as a data URL.
+        { type: "mediumtext", key: "avatar", required: false },
       ],
       indexes: [
         {
@@ -555,6 +562,14 @@ async function ensureColumn(
           min: col.min,
           max: col.max,
           xdefault: col.xdefault,
+        });
+        break;
+      case "mediumtext":
+        await tablesDB.createMediumtextColumn({
+          databaseId,
+          tableId,
+          key: col.key,
+          required: col.required,
         });
         break;
       case "text":

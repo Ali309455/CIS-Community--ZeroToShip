@@ -56,6 +56,8 @@ export interface UserProfile {
   email: string;
   department: string;
   university: string;
+  /** Profile photo as a data URL, or empty. */
+  avatar: string;
   skills: SkillDisplay[];
   links: UserLink[];
   projectIds: string[];

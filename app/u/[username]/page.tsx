@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PageLoader } from "@/components/shared/brand";
-import { ProjectCard, ProjectGridSkeleton } from "@/components/shared/ui";
+import { ProjectCard, ProjectGridSkeleton, UserAvatar } from "@/components/shared/ui";
 import { useUserProfile } from "@/hooks/use-profile";
 import { useProjects } from "@/hooks/use-projects";
 import { useAuth } from "@/providers/auth-provider";
-import { initials } from "@/lib/format";
 
 const LEVELS = { strong: "Strong", comfortable: "Comfortable", learning: "Learning" };
 
@@ -34,12 +33,7 @@ export default function UserProfile() {
     <main className="min-h-screen">
       <div className="text-white" style={{ background: "var(--brand-navy)" }}>
         <div className="max-w-[80rem] mx-auto px-4 sm:px-8 py-10 flex flex-col sm:flex-row sm:items-center gap-6">
-          <div
-            className="w-28 h-28 text-4xl font-extrabold flex items-center justify-center shrink-0"
-            style={{ background: "var(--signal)", color: "var(--on-signal)" }}
-          >
-            {initials(user.name)}
-          </div>
+          <UserAvatar name={user.name} src={user.avatar} className="w-28 h-28 text-4xl" />
           <div className="flex-1 min-w-0">
             <h1 className="pb-h1 break-words">{user.name}</h1>
             <p className="text-lg">{[user.department, user.university].filter(Boolean).join(", ")}</p>

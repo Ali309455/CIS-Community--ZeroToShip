@@ -9,6 +9,7 @@ import { useSkills } from "@/hooks/use-skills";
 import authService from "@/app/appwrite/auth";
 import { Combobox, Select } from "@/components/shared/select";
 import { apiClient } from "@/lib/api-client";
+import { AvatarPicker } from "@/components/profile/avatar-picker";
 import type { SkillDisplay, UserLink, UserProfile } from "@/lib/models";
 
 const LINK_PLATFORMS = ["GitHub", "LinkedIn", "Twitter", "Portfolio", "Website", "Other"];
@@ -54,6 +55,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
   const [name, setName] = useState(profile?.name ?? "");
   const [department, setDepartment] = useState(profile?.department ?? "");
   const [university, setUniversity] = useState(profile?.university ?? "");
+  const [avatar, setAvatar] = useState(profile?.avatar ?? "");
   const [skills, setSkills] = useState<SkillDisplay[]>(profile?.skills ?? []);
   const [links, setLinks] = useState<UserLink[]>(profile?.links ?? []);
 
@@ -64,6 +66,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
     setName(profile.name);
     setDepartment(profile.department);
     setUniversity(profile.university);
+    setAvatar(profile.avatar);
     setSkills(profile.skills);
     setLinks(profile.links);
   }
@@ -107,7 +110,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
     try {
       await apiClient("/api/users/me", {
         method: "PATCH",
-        body: JSON.stringify({ name, department, university, skills: skills.filter((s) => s.label.trim()), links }),
+        body: JSON.stringify({ name, department, university, ...(avatar !== profile.avatar ? { avatar } : {}), skills: skills.filter((s) => s.label.trim()), links }),
       });
       await authService.updateName(name);
       await refreshProfile();
@@ -130,6 +133,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
         <form onSubmit={handleSave} className="space-y-3">
           <Section title="About you" note="Shown on your public profile.">
             <div className="space-y-4">
+              <AvatarPicker name={name} value={avatar} onChange={setAvatar} />
               <FormField label="Full name">
                 <input aria-label="Full name" value={name} onChange={(e) => setName(e.target.value)} required className={inputCls} />
               </FormField>

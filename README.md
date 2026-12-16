@@ -10,7 +10,7 @@ Built with Next.js, Appwrite and TanStack Query.
 2. Create an API key with database read/write scopes (databases, tables, columns, indexes, rows).
 3. `cp env.local.example .env.local` and fill it in.
 4. `npm install`
-5. `npm run setup:db` creates the tables and starter skills. Run it again after pulling schema changes.
+5. `npm run setup:db` creates the tables and starter skills. Run it again after pulling schema changes (profile photos need the new `avatar` column on `users`).
 6. `npm run dev` and open http://localhost:3000.
 
 Optional: enable Google and GitHub under Appwrite → Auth → Settings to use those buttons.
