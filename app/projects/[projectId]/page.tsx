@@ -8,7 +8,7 @@ import { useRemoveMember } from "@/hooks/use-team";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { X, ArrowRight, ArrowLeft } from "lucide-react";
-import { StatusBadge, FormField, inputCls, inputStyle, UserAvatar } from "@/components/shared/ui";
+import { StatusBadge, FormField, inputCls, inputStyle, UserAvatar, SpinnerIcon } from "@/components/shared/ui";
 import { useProject } from "@/hooks/use-projects";
 import { useApply } from "@/hooks/use-applications";
 import { PageLoader } from "@/components/shared/brand";
@@ -53,6 +53,7 @@ function ApplyModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (applyMutation.isPending) return;
     if (selectedNeed) {
       applyMutation.mutate(
         { projectId, needId: selectedNeed.id, note },
@@ -276,10 +277,17 @@ function ApplyModal({
                     <button
                       type="submit"
                       disabled={applyMutation.isPending}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-sm text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2"
+                      aria-busy={applyMutation.isPending}
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-sm text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60 focus-visible:outline focus-visible:outline-2"
                       style={{ background: "var(--signal)", color: "var(--on-signal)", fontFamily: "var(--font-body)" }}
                     >
-                      Submit application <ArrowRight size={14} className="pb-arrow" />
+                      {applyMutation.isPending ? (
+                        <>
+                          <SpinnerIcon size={15} /> Submitting&hellip;
+                        </>
+                      ) : (
+                        <>Submit application <ArrowRight size={14} className="pb-arrow" /></>
+                      )}
                     </button>
                     <button
                       type="button"
@@ -407,7 +415,7 @@ export default function ProjectDetail() {
                     onConfirm={() => remove.mutate(m.userId)}
                     className="pb-btn pb-btn-line pb-btn-danger"
                   >
-                    Leave team
+                    {remove.isPending ? "Leaving…" : "Leave team"}
                   </ConfirmButton>
                 )}
               </div>

@@ -92,6 +92,28 @@ export interface SkillOption {
   category: string;
 }
 
+export type NotificationType =
+  | "application_received"
+  | "application_accepted"
+  | "application_rejected"
+  | "member_added"
+  | "member_removed";
+
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  href: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface NotificationSummary {
+  notifications: Notification[];
+  unreadCount: number;
+}
+
 export const STATUS_META: Record<
   ProjectStatus,
   { label: string; bg: string; fg: string }

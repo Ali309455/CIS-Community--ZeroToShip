@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/providers/auth-provider";
+import { SpinnerIcon } from "@/components/shared/ui";
 
 /** Shown under the header until the person has confirmed their email. */
 export function VerifyBanner() {
@@ -35,7 +36,15 @@ export function VerifyBanner() {
           <strong>Confirm your email</strong> to post projects and apply to roles. We sent a link to {profile.email}.
         </p>
         <button type="button" className="pb-btn pb-btn-line" onClick={send} disabled={busy}>
-          {busy ? "Sending…" : sent ? "Send again" : "Send the link again"}
+          {busy ? (
+            <>
+              <SpinnerIcon size={14} /> Sending…
+            </>
+          ) : sent ? (
+            "Send again"
+          ) : (
+            "Send the link again"
+          )}
         </button>
       </div>
     </div>

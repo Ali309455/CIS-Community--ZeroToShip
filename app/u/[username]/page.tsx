@@ -7,6 +7,7 @@ import { ProjectCard, ProjectGridSkeleton, UserAvatar } from "@/components/share
 import { useUserProfile } from "@/hooks/use-profile";
 import { useProjects } from "@/hooks/use-projects";
 import { useAuth } from "@/providers/auth-provider";
+import { ShareProfile } from "@/components/profile/share-profile";
 
 const LEVELS = { strong: "Strong", comfortable: "Comfortable", learning: "Learning" };
 
@@ -45,9 +46,12 @@ export default function UserProfile() {
               ))}
             </div>
           </div>
-          {profile?.id === username && (
-            <Link href="/settings" className="pb-btn pb-btn-signal self-start sm:self-center">Edit profile</Link>
-          )}
+          <div className="flex flex-wrap gap-2 self-start sm:self-center">
+            {profile?.id === username && (
+              <Link href="/settings" className="pb-btn pb-btn-signal">Edit profile</Link>
+            )}
+            <ShareProfile username={username} name={user.name} />
+          </div>
         </div>
       </div>
 

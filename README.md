@@ -10,7 +10,7 @@ Built with Next.js, Appwrite and TanStack Query.
 2. Create an API key with database read/write scopes (databases, tables, columns, indexes, rows).
 3. `cp env.local.example .env.local` and fill it in.
 4. `npm install`
-5. `npm run setup:db` creates the tables and starter skills. Run it again after pulling schema changes (profile photos need the new `avatar` column on `users`).
+5. `npm run setup:db` creates the tables and starter skills. Run it again after pulling schema changes (profile photos need the `avatar` column on `users`; in-app notifications need the `notifications` table).
 6. `npm run dev` and open http://localhost:3000.
 
 Email confirmation uses [Resend](https://resend.com): add `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL` to `.env.local` (see `env.local.example`). Verify your sending domain in Resend, or it only delivers to your own address. Without a key, emails are printed in the server console in development. Run `npm run setup:db` once for the new `verifiedEmail` column.

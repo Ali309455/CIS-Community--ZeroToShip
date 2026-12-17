@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FormField, PrimaryButton, inputCls, inputStyle } from "@/components/shared/ui";
+import { FormField, PrimaryButton, inputCls, inputStyle, SpinnerIcon } from "@/components/shared/ui";
 import { useAddMember } from "@/hooks/use-team";
 
 export function AddCollaborator({ projectId }: { projectId: string }) {
@@ -27,7 +27,13 @@ export function AddCollaborator({ projectId }: { projectId: string }) {
           onChange={(e) => setRole(e.target.value)} className={inputCls} style={inputStyle} />
       </FormField>
       <PrimaryButton type="submit" className="h-12" disabled={add.isPending}>
-        {add.isPending ? "Adding…" : "Add"}
+        {add.isPending ? (
+          <>
+            <SpinnerIcon size={14} /> Adding…
+          </>
+        ) : (
+          "Add"
+        )}
       </PrimaryButton>
     </form>
   );

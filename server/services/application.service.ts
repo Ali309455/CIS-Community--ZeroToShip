@@ -1,5 +1,6 @@
 import { getTables, databaseId, tableIds, Query, ID, listAll, listIn, findRow } from "../client";
 import { HttpError, text } from "../http";
+import { notify } from "./notification.service";
 import type {
   ApplicationRow,
   ProjectRow,
@@ -85,7 +86,15 @@ export async function applyToProject(applicantId: string, body: Record<string, u
     rowId: ID.unique(),
     data: { projectId, applicantId, needId, skillId: need.skillId, note, status: "pending" },
   });
-  return (await describe([app]))[0];
+  const described = (await describe([app]))[0];
+  await notify({
+    userId: project.ownerId,
+    type: "application_received",
+    title: `New applicant for ${project.title}`,
+    body: `${described.applicantName} applied for ${need.roleTitle}.`,
+    href: "/dashboard/applications?tab=received",
+  });
+  return described;
 }
 
 /** Accept or reject. Every check happens BEFORE anything is written. */
@@ -100,10 +109,11 @@ export async function decideApplication(applicationId: string, userId: string, s
   }
   if (app.status !== "pending") throw new HttpError(409, "This application was already decided");
 
+  const need = app.needId
+    ? await findRow<ProjectSkillNeedRow>(tableIds.projectSkillNeeds, app.needId)
+    : null;
+
   if (status === "accepted") {
-    const need = app.needId
-      ? await findRow<ProjectSkillNeedRow>(tableIds.projectSkillNeeds, app.needId)
-      : null;
     if (app.needId && (!need || need.spotsOpen < 1)) {
       throw new HttpError(409, "There are no open spots left for this role");
     }
@@ -135,7 +145,27 @@ export async function decideApplication(applicationId: string, userId: string, s
     rowId: applicationId,
     data: { status },
   });
-  return (await describe([updated]))[0];
+  const described = (await describe([updated]))[0];
+  const roleTitle = need?.roleTitle || described.roleTitle;
+
+  if (status === "accepted") {
+    await notify({
+      userId: app.applicantId,
+      type: "application_accepted",
+      title: `You're on ${project.title}`,
+      body: `Your application for ${roleTitle || "the role"} was accepted.`,
+      href: `/projects/${app.projectId}`,
+    });
+  } else {
+    await notify({
+      userId: app.applicantId,
+      type: "application_rejected",
+      title: `Application update for ${project.title}`,
+      body: `Your application for ${roleTitle || "this role"} was not accepted this time.`,
+      href: "/dashboard/applications",
+    });
+  }
+  return described;
 }
 
 export async function withdrawApplication(applicationId: string, userId: string) {

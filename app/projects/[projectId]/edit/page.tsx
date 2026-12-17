@@ -2,7 +2,7 @@
 
 import { toast } from "sonner";
 import { useParams, useRouter } from "next/navigation";
-import { PageHeader, Spinner } from "@/components/shared/ui";
+import { PageHeader, Spinner, SpinnerIcon } from "@/components/shared/ui";
 import { ConfirmButton } from "@/components/shared/confirm";
 import { ProjectForm } from "@/components/projects/project-form";
 import { AddCollaborator } from "@/components/projects/add-collaborator";
@@ -60,7 +60,7 @@ export default function EditProject() {
                           onConfirm={() => remove.mutate(m.userId, { onSuccess: () => window.location.reload() })}
                           className="pb-btn pb-btn-line pb-btn-danger"
                         >
-                          Remove
+                          {remove.isPending ? "Removing…" : "Remove"}
                         </ConfirmButton>
                       )}
                     </li>
@@ -78,7 +78,13 @@ export default function EditProject() {
                 onConfirm={() => deletion.mutate(undefined, { onSuccess: () => router.push("/dashboard") })}
                 className="pb-btn pb-btn-line pb-btn-danger"
               >
-                {deletion.isPending ? "Deleting…" : "Delete project"}
+                {deletion.isPending ? (
+                  <>
+                    <SpinnerIcon size={14} /> Deleting…
+                  </>
+                ) : (
+                  "Delete project"
+                )}
               </ConfirmButton>
             }
           />

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
-import { PrimaryButton, FormField, RoleCard, inputCls, inputStyle } from "@/components/shared/ui";
+import { PrimaryButton, FormField, RoleCard, inputCls, inputStyle, SpinnerIcon } from "@/components/shared/ui";
 import { Combobox } from "@/components/shared/select";
 import { toast } from "sonner";
 import { useSkills } from "@/hooks/use-skills";
@@ -166,7 +166,13 @@ export function ProjectForm({
           <div className="flex gap-2 ml-auto">
             <Link href={cancelHref} className="pb-btn pb-btn-line">Cancel</Link>
             <PrimaryButton type="submit" form="project-form" disabled={pending} className="px-8">
-              {pending ? "Saving…" : submitLabel}
+              {pending ? (
+                <>
+                  <SpinnerIcon size={15} /> Saving…
+                </>
+              ) : (
+                submitLabel
+              )}
             </PrimaryButton>
           </div>
         </div>

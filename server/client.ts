@@ -43,6 +43,7 @@ export const tableIds = {
   projectMembers: process.env.NEXT_PUBLIC_APPWRITE_TABLE_PROJECT_MEMBERS || "projectMembers",
   projectSkillNeeds: process.env.NEXT_PUBLIC_APPWRITE_TABLE_PROJECT_SKILL_NEEDS || "projectSkillNeeds",
   applications: process.env.NEXT_PUBLIC_APPWRITE_TABLE_APPLICATIONS || "applications",
+  notifications: process.env.NEXT_PUBLIC_APPWRITE_TABLE_NOTIFICATIONS || "notifications",
 } as const;
 
 const PAGE = 100;

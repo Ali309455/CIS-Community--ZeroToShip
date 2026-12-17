@@ -3,7 +3,7 @@
 import { toast } from "sonner";
 import { useState, useRef } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { PageHeader, FormField, PrimaryButton, inputCls, Spinner } from "@/components/shared/ui";
+import { PageHeader, FormField, PrimaryButton, inputCls, Spinner, SpinnerIcon } from "@/components/shared/ui";
 import { useAuth } from "@/providers/auth-provider";
 import { useSkills } from "@/hooks/use-skills";
 import authService from "@/app/appwrite/auth";
@@ -196,7 +196,13 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
 
           <div className="flex justify-end pt-3">
             <PrimaryButton type="submit" disabled={saving} className="px-10">
-              {saving ? "Saving…" : "Save changes"}
+              {saving ? (
+                <>
+                  <SpinnerIcon size={15} /> Saving…
+                </>
+              ) : (
+                "Save changes"
+              )}
             </PrimaryButton>
           </div>
         </form>

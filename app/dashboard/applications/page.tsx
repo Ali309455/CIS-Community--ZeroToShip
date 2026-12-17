@@ -2,10 +2,12 @@
 
 import { ConfirmButton } from "@/components/shared/confirm";
 import { toast } from "sonner";
-import { useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams, useRouter } from "next/navigation";
 import { CheckCircle, XCircle, Clock, Check, X } from "lucide-react";
-import { CardSkeleton, PageHeader } from "@/components/shared/ui";
+import { CardSkeleton, PageHeader, SpinnerIcon } from "@/components/shared/ui";
+import { PageLoader } from "@/components/shared/brand";
 import { useSentApplications, useReceivedApplications, useAcceptApplication, useRejectApplication } from "@/hooks/use-applications";
 import { formatDate } from "@/lib/format";
 import { useWithdrawApplication } from "@/hooks/use-team";
@@ -58,7 +60,13 @@ function SentCard({ app }: { app: Application }) {
           onConfirm={() => withdraw.mutate(app.id)}
           className="pb-btn pb-btn-danger self-start sm:self-center shrink-0"
         >
-          {withdraw.isPending ? "Withdrawing…" : "Withdraw"}
+          {withdraw.isPending ? (
+            <>
+              <SpinnerIcon size={14} /> Withdrawing…
+            </>
+          ) : (
+            "Withdraw"
+          )}
         </ConfirmButton>
       )}
     </div>
@@ -70,11 +78,15 @@ function ReceivedCard({
   onAccept,
   onReject,
   busy,
+  accepting,
+  rejecting,
 }: {
   busy: boolean;
   app: Application;
   onAccept: (id: string) => void;
   onReject: (id: string) => void;
+  accepting: boolean;
+  rejecting: boolean;
 }) {
   return (
     <div className="pb-panel p-5">
@@ -97,11 +109,27 @@ function ReceivedCard({
       <p className="text-sm text-muted-text mt-2">Applied {formatDate(app.appliedAt)}</p>
       {app.status === "pending" && (
         <div className="flex gap-2 mt-4">
-          <button onClick={() => onAccept(app.id)} disabled={busy} className="pb-btn pb-btn-signal">
-            <Check size={16} /> Accept
+          <button onClick={() => onAccept(app.id)} disabled={busy} aria-busy={accepting} className="pb-btn pb-btn-signal">
+            {accepting ? (
+              <>
+                <SpinnerIcon size={14} /> Accepting…
+              </>
+            ) : (
+              <>
+                <Check size={16} /> Accept
+              </>
+            )}
           </button>
-          <button onClick={() => onReject(app.id)} disabled={busy} className="pb-btn pb-btn-line">
-            <X size={16} /> Reject
+          <button onClick={() => onReject(app.id)} disabled={busy} aria-busy={rejecting} className="pb-btn pb-btn-line">
+            {rejecting ? (
+              <>
+                <SpinnerIcon size={14} /> Rejecting…
+              </>
+            ) : (
+              <>
+                <X size={16} /> Reject
+              </>
+            )}
           </button>
         </div>
       )}
@@ -110,7 +138,24 @@ function ReceivedCard({
 }
 
 export default function Applications() {
-  const [tab, setTab] = useState<"sent" | "received">("sent");
+  return (
+    <Suspense fallback={<PageLoader label="Loading applications" />}>
+      <ApplicationsContent />
+    </Suspense>
+  );
+}
+
+function ApplicationsContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const tab: "sent" | "received" = searchParams.get("tab") === "received" ? "received" : "sent";
+  const setTab = (next: "sent" | "received") => {
+    router.replace(
+      next === "received" ? "/dashboard/applications?tab=received" : "/dashboard/applications",
+      { scroll: false },
+    );
+  };
+
   const { data: sentApplications, isLoading: sentLoading } = useSentApplications();
   const { data: receivedApplications, isLoading: receivedLoading } = useReceivedApplications();
   const acceptMutation = useAcceptApplication();
@@ -172,7 +217,15 @@ export default function Applications() {
             list.map((app) => <SentCard key={app.id} app={app} />)
           ) : (
             list.map((app) => (
-              <ReceivedCard key={app.id} app={app} onAccept={handleAccept} onReject={handleReject} busy={acceptMutation.isPending || rejectMutation.isPending} />
+              <ReceivedCard
+                key={app.id}
+                app={app}
+                onAccept={handleAccept}
+                onReject={handleReject}
+                busy={acceptMutation.isPending || rejectMutation.isPending}
+                accepting={acceptMutation.isPending && acceptMutation.variables === app.id}
+                rejecting={rejectMutation.isPending && rejectMutation.variables === app.id}
+              />
             ))
           )}
         </div>

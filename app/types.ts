@@ -126,3 +126,22 @@ export interface ApplicationRow extends Models.Row {
   status: ApplicationStatus;
   // appliedAt: use $createdAt instead of a separate field
 }
+
+// ---------------------------------------------------------------------
+// notifications  (in-app inbox per user)
+// ---------------------------------------------------------------------
+export type NotificationType =
+  | "application_received"
+  | "application_accepted"
+  | "application_rejected"
+  | "member_added"
+  | "member_removed";
+
+export interface NotificationRow extends Models.Row {
+  userId: string; // FK -> users.$id (recipient)
+  type: NotificationType;
+  title: string;
+  body: string;
+  href?: string | null;
+  read: boolean;
+}

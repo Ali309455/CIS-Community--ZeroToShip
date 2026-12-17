@@ -82,6 +82,12 @@ type ColumnDef =
       type: "mediumtext";
       key: string;
       required: boolean;
+    }
+  | {
+      type: "boolean";
+      key: string;
+      required: boolean;
+      xdefault?: boolean;
     };
 
 type IndexDef = {
@@ -396,6 +402,46 @@ function buildSchema(): TableSchema[] {
         },
       ],
     },
+    {
+      tableId: t("NOTIFICATIONS", "notifications"),
+      name: "notifications",
+      columns: [
+        {
+          type: "varchar",
+          key: "userId",
+          size: 36,
+          required: true,
+        },
+        {
+          type: "enum",
+          key: "type",
+          elements: [
+            "application_received",
+            "application_accepted",
+            "application_rejected",
+            "member_added",
+            "member_removed",
+          ],
+          required: true,
+        },
+        { type: "varchar", key: "title", size: 200, required: true },
+        { type: "text", key: "body", required: true },
+        { type: "varchar", key: "href", size: 256, required: false },
+        { type: "boolean", key: "read", required: true },
+      ],
+      indexes: [
+        {
+          key: "idx_userId",
+          type: TablesDBIndexType.Key,
+          columns: ["userId"],
+        },
+        {
+          key: "idx_userId_read",
+          type: TablesDBIndexType.Key,
+          columns: ["userId", "read"],
+        },
+      ],
+    },
   ];
 }
 
@@ -574,6 +620,15 @@ async function ensureColumn(
           required: col.required,
         });
         break;
+      case "boolean":
+        await tablesDB.createBooleanColumn({
+          databaseId,
+          tableId,
+          key: col.key,
+          required: col.required,
+          xdefault: col.xdefault,
+        });
+        break;
       case "text":
         await tablesDB.createTextColumn({
           databaseId,
@@ -655,6 +710,10 @@ function toColumnObject(col: ColumnDef): Record<string, unknown> {
       break;
     case "text":
       base.type = "text";
+      if (col.xdefault !== undefined) base.default = col.xdefault;
+      break;
+    case "boolean":
+      base.type = "boolean";
       if (col.xdefault !== undefined) base.default = col.xdefault;
       break;
   }

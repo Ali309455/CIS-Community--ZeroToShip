@@ -10,6 +10,7 @@ import * as Menu_ from "@radix-ui/react-dropdown-menu";
 import { Logo, PageLoader } from "@/components/shared/brand";
 import { useAuth } from "@/providers/auth-provider";
 import { VerifyBanner } from "@/components/shared/verify-banner";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Skeleton, UserAvatar } from "@/components/shared/ui";
 
 function UserMenu({ id, name, avatar, onSignOut }: { id: string; name: string; avatar: string; onSignOut: () => void }) {
@@ -77,6 +78,7 @@ function Nav() {
         </div>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          {profile && <NotificationBell />}
           <ThemeToggle />
           {loading ? (
             <Skeleton className="h-10 w-10" />
@@ -125,7 +127,7 @@ function Footer() {
   );
 }
 
-const PROTECTED = [/^\/dashboard/, /^\/new$/, /^\/settings$/, /^\/projects\/[^/]+\/edit$/];
+const PROTECTED = [/^\/dashboard/, /^\/notifications$/, /^\/new$/, /^\/settings$/, /^\/projects\/[^/]+\/edit$/];
 
 /** Sends signed-out visitors to the sign-in page. The API enforces access on its own. */
 function RequireAuth({ children }: { children: React.ReactNode }) {

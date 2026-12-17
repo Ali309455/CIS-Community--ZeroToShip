@@ -12,6 +12,9 @@ export const queryKeys = {
     sent: () => [...queryKeys.applications.all, "sent"] as const,
     received: () => [...queryKeys.applications.all, "received"] as const,
   },
+  notifications: {
+    all: ["notifications"] as const,
+  },
   users: {
     all: ["users"] as const,
     profile: (username: string) => [...queryKeys.users.all, "profile", username] as const,

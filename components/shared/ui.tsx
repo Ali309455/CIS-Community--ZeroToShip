@@ -39,6 +39,15 @@ export function Spinner({ label, className = "" }: { label?: string; className?:
   );
 }
 
+export function SpinnerIcon({ size = 15, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg className={`animate-spin shrink-0 ${className}`} width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
+      <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function ProjectCardSkeleton() {
   return (
     <div className="pb-panel flex flex-col gap-3 min-h-60" aria-hidden="true">

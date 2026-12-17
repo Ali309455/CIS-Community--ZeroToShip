@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { toast } from "sonner";
-import { ProjectCard, ProjectGridSkeleton, Skeleton } from "@/components/shared/ui";
+import { ProjectCard, ProjectGridSkeleton, Skeleton, SpinnerIcon } from "@/components/shared/ui";
 import { useProjects } from "@/hooks/use-projects";
 import { useAcceptApplication, useReceivedApplications, useRejectApplication, useSentApplications } from "@/hooks/use-applications";
 import { useAuth } from "@/providers/auth-provider";
@@ -56,11 +56,35 @@ export default function Dashboard() {
                         {a.note && <p className="text-sm text-muted-text line-clamp-2">“{a.note}”</p>}
                       </div>
                       <div className="flex gap-2">
-                        <button type="button" disabled={busy} onClick={() => accept.mutate(a.id, { onError })} className="pb-btn pb-btn-signal">
-                          Accept
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-busy={accept.isPending && accept.variables === a.id}
+                          onClick={() => accept.mutate(a.id, { onError })}
+                          className="pb-btn pb-btn-signal"
+                        >
+                          {accept.isPending && accept.variables === a.id ? (
+                            <>
+                              <SpinnerIcon size={14} /> Accepting…
+                            </>
+                          ) : (
+                            "Accept"
+                          )}
                         </button>
-                        <button type="button" disabled={busy} onClick={() => reject.mutate(a.id, { onError })} className="pb-btn pb-btn-line">
-                          Decline
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-busy={reject.isPending && reject.variables === a.id}
+                          onClick={() => reject.mutate(a.id, { onError })}
+                          className="pb-btn pb-btn-line"
+                        >
+                          {reject.isPending && reject.variables === a.id ? (
+                            <>
+                              <SpinnerIcon size={14} /> Declining…
+                            </>
+                          ) : (
+                            "Decline"
+                          )}
                         </button>
                       </div>
                     </li>

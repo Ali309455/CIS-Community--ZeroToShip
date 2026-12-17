@@ -1,6 +1,7 @@
 import { getTables, databaseId, tableIds, Query, ID, listAll } from "../client";
 import { findRow } from "../client";
 import { HttpError, text } from "../http";
+import { notify } from "./notification.service";
 import type { ProjectRow, ProjectMemberRow, ProjectSkillNeedRow, ApplicationRow, UserRow } from "@/app/types";
 
 async function getProject(id: string) {
@@ -51,6 +52,13 @@ export async function addMember(projectId: string, ownerId: string, body: Record
       });
     }
   }
+  await notify({
+    userId: user.$id,
+    type: "member_added",
+    title: `Added to ${project.title}`,
+    body: `${project.ownerName} added you as ${role}.`,
+    href: `/projects/${projectId}`,
+  });
 }
 
 /** A member leaves, or the owner removes them. Their role opens up again. */
@@ -59,6 +67,7 @@ export async function removeMember(projectId: string, memberId: string, actorId:
   if (actorId !== memberId && actorId !== project.ownerId) {
     throw new HttpError(403, "You can't remove this person");
   }
+  const removedByOwner = actorId !== memberId;
   if (memberId === project.ownerId) {
     throw new HttpError(400, "The owner can't leave. Delete the project instead.");
   }
@@ -84,5 +93,15 @@ export async function removeMember(projectId: string, memberId: string, actorId:
       });
     }
     await getTables().deleteRow({ databaseId, tableId: tableIds.applications, rowId: app.$id });
+  }
+
+  if (removedByOwner) {
+    await notify({
+      userId: memberId,
+      type: "member_removed",
+      title: `Removed from ${project.title}`,
+      body: `${project.ownerName} removed you from the team.`,
+      href: `/projects/${projectId}`,
+    });
   }
 }
