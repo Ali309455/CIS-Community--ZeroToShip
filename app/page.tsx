@@ -3,11 +3,14 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { TeamCanvas } from "@/components/home/team-canvas";
+import dynamic from "next/dynamic";
 import { SkillTag, ProjectCard, RoleCard, ProjectGridSkeleton, SkillTagSkeleton } from "@/components/shared/ui";
 import { useProjects } from "@/hooks/use-projects";
 import { useSkills } from "@/hooks/use-skills";
 import { useAuth } from "@/providers/auth-provider";
+
+// Loaded after the headline is on screen, so the animation never delays first paint.
+const TeamCanvas = dynamic(() => import("@/components/home/team-canvas").then((m) => m.TeamCanvas), { ssr: false });
 
 const HOW_IT_WORKS = [
   { title: "Post your project", body: "Say what you're building and list the roles you still need." },

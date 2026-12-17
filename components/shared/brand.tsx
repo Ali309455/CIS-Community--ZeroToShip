@@ -30,8 +30,8 @@ export function LogoLoader({ size = 88, label }: { size?: number; label?: string
   const height = Math.round((width * 295) / 378);
   return (
     <div className="flex flex-col items-center gap-3" role="status" aria-live="polite">
-      <img src="/brand/loader.webp" alt="" width={width} height={height} className="pb-on-light" aria-hidden="true" />
-      <img src="/brand/loader-dark.webp" alt="" width={width} height={height} className="pb-on-dark" aria-hidden="true" />
+      <img src="/brand/loader.webp" alt="" width={width} height={height} className="pb-on-light" aria-hidden="true" loading="lazy" decoding="async" />
+      <img src="/brand/loader-dark.webp" alt="" width={width} height={height} className="pb-on-dark" aria-hidden="true" loading="lazy" decoding="async" />
       <span className={label ? "text-sm text-muted-text" : "sr-only"}>{label ?? "Loading"}</span>
     </div>
   );

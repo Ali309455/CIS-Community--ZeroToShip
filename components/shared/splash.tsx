@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 // sometimes edit this overlay before hydration, which would raise a mismatch error.
 const MARK = (w: number, h: number) =>
   `<div class="flex flex-col items-center gap-3" role="status" aria-live="polite">` +
-  `<img src="/brand/loader.webp" alt="" width="${w}" height="${h}" class="pb-on-light" aria-hidden="true">` +
-  `<img src="/brand/loader-dark.webp" alt="" width="${w}" height="${h}" class="pb-on-dark" aria-hidden="true">` +
+  `<img src="/brand/loader.webp" alt="" width="${w}" height="${h}" class="pb-on-light" aria-hidden="true" loading="lazy">` +
+  `<img src="/brand/loader-dark.webp" alt="" width="${w}" height="${h}" class="pb-on-dark" aria-hidden="true" loading="lazy">` +
   `<span class="sr-only">Loading</span></div>`;
 const HTML = { __html: MARK(213, 166) };
 

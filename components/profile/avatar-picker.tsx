@@ -1,10 +1,14 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Cropper, { type Area } from "react-easy-crop";
+import dynamic from "next/dynamic";
+import type { Area, CropperProps } from "react-easy-crop";
 import * as Dialog from "@radix-ui/react-dialog";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/shared/ui";
+
+// The cropper only loads when someone picks a photo.
+const Cropper = dynamic(() => import("react-easy-crop").then((m) => m.default as React.ComponentType<Partial<CropperProps> & Pick<CropperProps, "image" | "crop" | "zoom" | "onCropChange">>), { ssr: false });
 
 const OUTPUT = 320; // px, square. Plenty for the largest place a photo is shown.
 const MAX_FILE = 10 * 1024 * 1024;
