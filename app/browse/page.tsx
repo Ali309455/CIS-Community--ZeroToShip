@@ -83,7 +83,7 @@ function BrowseContent() {
     <main className="min-h-screen">
       <div className="pb-wrap">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
-          <h1 className="pb-h1">{view === "roles" ? "Who needs you" : "Student projects"}</h1>
+          <h1 className="pb-h1">{view === "roles" ? "Open roles that need your skill" : "Student projects on campus"}</h1>
           <div className="flex flex-wrap gap-x-8 gap-y-2">
             <div className="flex gap-5">
               <button type="button" className={tab} aria-pressed={view === "roles"} onClick={() => setView("roles")}>Open roles</button>

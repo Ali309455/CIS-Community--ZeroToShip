@@ -121,6 +121,11 @@ function Footer() {
     <footer className="py-10 px-4 sm:px-8" style={{ background: "var(--brand-navy)" }}>
       <div className="max-w-[80rem] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <Logo light height={32} />
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70">
+          <Link href="/browse" className="hover:text-white">Browse projects</Link>
+          <Link href="/new" className="hover:text-white">Post a project</Link>
+          <Link href="/sign-up" className="hover:text-white">Create account</Link>
+        </nav>
         <p className="text-sm text-white/70">Campus project directory. © 2026 PeerBuild</p>
       </div>
     </footer>
