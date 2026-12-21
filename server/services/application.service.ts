@@ -1,5 +1,6 @@
 import { getTables, databaseId, tableIds, Query, ID, listAll, listIn, findRow } from "../client";
 import { HttpError, text } from "../http";
+import { isMockProjectId } from "@/mocks/ids";
 import { notify } from "./notification.service";
 import type {
   ApplicationRow,
@@ -55,6 +56,10 @@ export async function applyToProject(applicantId: string, body: Record<string, u
   const projectId = text(body.projectId, "Project", 36);
   const needId = text(body.needId, "Role", 36);
   const note = text(body.note, "Note", 500, false);
+
+  if (isMockProjectId(projectId)) {
+    throw new HttpError(400, "This is a sample project, so applications are disabled");
+  }
 
   const project = await findRow<ProjectRow>(tableIds.projects, projectId);
   if (!project) throw new HttpError(404, "Project not found");

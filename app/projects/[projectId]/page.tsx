@@ -13,6 +13,7 @@ import { useProject } from "@/hooks/use-projects";
 import { useApply } from "@/hooks/use-applications";
 import { PageLoader } from "@/components/shared/brand";
 import { useAuth } from "@/providers/auth-provider";
+import { isMockProjectId } from "@/mocks/ids";
 
 interface Need {
   id: string;
@@ -341,6 +342,7 @@ export default function ProjectDetail() {
     );
   }
 
+  const isSample = isMockProjectId(project.id);
   const isOwner = profile ? project.owner === profile.id : false;
   const openNeeds = project.needs.filter((n) => n.spotsOpen > 0);
   const mySkills = new Set(profile?.skills.map((s) => s.label.toLowerCase()));
@@ -366,11 +368,22 @@ export default function ProjectDetail() {
           <span>{project.scale === "industry_level" ? "Industry level" : "Personal"}</span>
           {project.university && <span>{project.university}</span>}
           <span>
-            By <Link href={`/u/${project.owner}`} className="pb-link">{project.ownerName}</Link>
+            By{" "}
+            {isSample ? (
+              project.ownerName
+            ) : (
+              <Link href={`/u/${project.owner}`} className="pb-link">{project.ownerName}</Link>
+            )}
           </span>
         </div>
 
         <p className="text-lg leading-relaxed max-w-3xl mb-10 whitespace-pre-line">{project.description}</p>
+
+        {isSample && (
+          <p className="pb-panel text-muted-text mb-10">
+            This is a sample project for demo purposes. Applications are disabled.
+          </p>
+        )}
 
         {project.needs.length > 0 && (
           <section className="mb-10">
@@ -385,7 +398,7 @@ export default function ProjectDetail() {
                     <p className="text-lg font-semibold mt-1">{n.roleTitle}</p>
                     <div className="flex items-center justify-between gap-3 border-t mt-5 pt-3">
                       <span className="font-semibold">{n.spotsOpen} spot{n.spotsOpen !== 1 ? "s" : ""}</span>
-                      {!isOwner && !onTeam && (
+                      {!isSample && !isOwner && !onTeam && (
                         <button type="button" onClick={() => openApply(n.id)} className="pb-btn pb-btn-signal">Apply</button>
                       )}
                     </div>
@@ -403,7 +416,11 @@ export default function ProjectDetail() {
               <div key={m.userId} className="pb-card p-4 flex items-center gap-3">
                 <UserAvatar name={m.name} src={m.avatar} className="w-11 h-11 text-sm" />
                 <div className="flex-1 min-w-0">
-                  <Link href={`/u/${m.userId}`} className="font-bold hover:underline block truncate">{m.name}</Link>
+                  {isSample ? (
+                    <span className="font-bold block truncate">{m.name}</span>
+                  ) : (
+                    <Link href={`/u/${m.userId}`} className="font-bold hover:underline block truncate">{m.name}</Link>
+                  )}
                   <p className="text-sm text-muted-text truncate">{m.role}</p>
                 </div>
                 {m.userId !== project.owner && m.userId === profile?.id && (

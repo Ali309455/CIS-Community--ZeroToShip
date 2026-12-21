@@ -6,6 +6,7 @@ import { ProjectCard, ProjectGridSkeleton, Skeleton, SpinnerIcon } from "@/compo
 import { useProjects } from "@/hooks/use-projects";
 import { useAcceptApplication, useReceivedApplications, useRejectApplication, useSentApplications } from "@/hooks/use-applications";
 import { useAuth } from "@/providers/auth-provider";
+import { matchProjectsBySkills } from "@/lib/skill-match";
 
 export default function Dashboard() {
   const { profile } = useAuth();
@@ -17,6 +18,8 @@ export default function Dashboard() {
 
   const waiting = received?.filter((a) => a.status === "pending") ?? [];
   const mine = projects?.filter((p) => p.owner === profile?.id || p.team.some((m) => m.userId === profile?.id)) ?? [];
+  const mySkills = profile?.skills.map((s) => s.label) ?? [];
+  const recommended = matchProjectsBySkills(projects ?? [], mySkills, mine.map((p) => p.id)).slice(0, 6);
   const busy = accept.isPending || reject.isPending;
   const onError = (error: Error) => toast.error(error.message);
 
@@ -132,6 +135,37 @@ export default function Dashboard() {
               <ProjectCard key={p.id} project={p} role={p.team.find((m) => m.userId === profile?.id)?.role} />
             ))}
           </div>
+        )}
+
+        {profile && mySkills.length > 0 && (
+          <section className="mt-10" aria-label="Projects that need your skills">
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+              <div>
+                <h2 className="pb-h2">Projects that need your skills</h2>
+                <p className="text-sm text-muted-text mt-1 flex items-center gap-2">
+                  <span className="w-5 h-1.5 bg-signal" /> Matches your skills
+                </p>
+              </div>
+              <Link href="/browse" className="pb-link">Browse all roles</Link>
+            </div>
+            {projectsLoading ? (
+              <ProjectGridSkeleton count={3} />
+            ) : recommended.length === 0 ? (
+              <p className="pb-panel text-muted-text">No open projects match your skills right now.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {recommended.map(({ project }) => (
+                  <ProjectCard key={project.id} project={project} match />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {profile && mySkills.length === 0 && (
+          <p className="text-muted-text mt-10">
+            Add your skills in <Link href="/settings" className="pb-link">Settings</Link> to see projects that need them.
+          </p>
         )}
       </div>
     </main>

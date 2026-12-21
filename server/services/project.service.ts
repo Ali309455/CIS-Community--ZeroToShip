@@ -4,6 +4,7 @@ import { HttpError, text } from "../http";
 import type { ProjectRow, ProjectMemberRow, ProjectSkillNeedRow, SkillRow, UserRow } from "@/app/types";
 import type { Project, TeamMember, SkillNeed } from "@/lib/models";
 import { initials } from "@/lib/format";
+import { MOCK_PROJECTS, findMockProject } from "@/mocks";
 import { skillIdsByName } from "./skill.service";
 
 const STATUSES = ["idea", "in_progress", "recruiting", "completed"];
@@ -65,6 +66,8 @@ async function hydrate(rows: ProjectRow[], withAvatars = false): Promise<Project
 }
 
 export async function getProjectById(id: string): Promise<Project> {
+  const mock = findMockProject(id);
+  if (mock) return mock;
   const row = await findRow<ProjectRow>(tableIds.projects, id);
   if (!row) throw new HttpError(404, "Project not found");
   return (await hydrate([row], true))[0];
@@ -82,13 +85,19 @@ export async function listProjects(filters: {
   if (filters.ownerId) queries.push(Query.equal("ownerId", filters.ownerId));
 
   const key = `projects:${filters.status ?? ""}:${filters.ownerId ?? ""}`;
-  let projects = await cached(key, 20_000, async () => hydrate(await listAll<ProjectRow>(tableIds.projects, queries)));
+  const projects = await cached(key, 20_000, async () => hydrate(await listAll<ProjectRow>(tableIds.projects, queries)));
+  const mocks = MOCK_PROJECTS.filter((p) => {
+    if (filters.status && filters.status !== "all" && p.status !== filters.status) return false;
+    if (filters.ownerId && p.owner !== filters.ownerId) return false;
+    return true;
+  });
+  let merged = [...projects, ...mocks];
   if (filters.skill) {
     const wanted = filters.skill.toLowerCase();
-    projects = projects.filter((p) => p.skills.some((s) => s.toLowerCase() === wanted));
+    merged = merged.filter((p) => p.skills.some((s) => s.toLowerCase() === wanted));
   }
-  if (filters.university) projects = projects.filter((p) => p.university === filters.university);
-  return filters.limit && filters.limit > 0 ? projects.slice(0, filters.limit) : projects;
+  if (filters.university) merged = merged.filter((p) => p.university === filters.university);
+  return filters.limit && filters.limit > 0 ? merged.slice(0, filters.limit) : merged;
 }
 
 interface NeedInput {
