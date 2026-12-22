@@ -2,7 +2,7 @@
 
 A campus project directory: students post side projects, list the skills they need, and others apply to join.
 
-Built with Next.js, Appwrite and TanStack Query.
+Built with Next.js, Appwrite, TanStack Query and the Vercel AI SDK (Gemini).
 
 ## Setup
 
@@ -16,6 +16,12 @@ Built with Next.js, Appwrite and TanStack Query.
 Email confirmation uses [Resend](https://resend.com): add `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL` to `.env.local` (see `env.local.example`). Verify your sending domain in Resend, or it only delivers to your own address. Without a key, emails are printed in the server console in development. Run `npm run setup:db` once for the new `verifiedEmail` column.
 
 Optional: enable Google and GitHub under Appwrite → Auth → Settings to use those buttons.
+
+## Project assistant
+
+Signed-in students get a floating assistant that recommends open projects based on the skills on their profile. It uses the Vercel AI SDK with Google Gemini. Add `GEMINI_API_KEY` to `.env.local` (get one from Google AI Studio) to enable it; `GEMINI_MODEL` defaults to `gemini-3.8-flash`. Without a key, the assistant replies that it is not set up yet.
+
+The assistant is read-only and uses project search tools over the same project data as the site. Chat history stays in browser memory only, so it clears when the page reloads, and each user is limited to 30 messages per hour.
 
 ## How it fits together
 

@@ -4,7 +4,7 @@
 
 PeerBuild is a **Campus Project Directory** — a platform where students list side-projects, mark their status (idea / in progress / recruiting / completed) and scale (personal / industry-level), tag the skills/roles they need, and let other students discover and **apply to join** the team.
 
-- **Stack**: Next.js 16.2.12 (App Router, all pages are `"use client"`), React 19.2.4, Appwrite v25 (client) / node-appwrite v26 (server), TanStack Query v5, Tailwind v4, Motion, lucide-react. Radix UI is installed (mostly unused).
+- **Stack**: Next.js 16.2.12 (App Router, all pages are `"use client"`), React 19.2.4, Appwrite v25 (client) / node-appwrite v26 (server), TanStack Query v5, Tailwind v4, Motion, lucide-react, Vercel AI SDK v7 (`ai`, `@ai-sdk/react`, `@ai-sdk/google`, Gemini). Radix UI is installed (mostly unused).
 - **Backend**: Appwrite — Auth (email/password + Google/GitHub OAuth) and a relational-shaped **TablesDB** database named "PeerBuild" with 8 tables.
 - **Design**: custom tokens in `app/globals.css` — `--ink #16213E`, `--paper #F3F5F1`, `--signal #E8A33D`, `--growth #5C8A66`, `--alert #C15B4A`; fonts Space Grotesk / Inter / JetBrains Mono.
 
@@ -14,8 +14,9 @@ PeerBuild is a **Campus Project Directory** — a platform where students list s
 |---|---|
 | `app/` | All routes (App Router pages), `app/api/` BFF routes, Appwrite client services, config, shared types |
 | `components/shared/` | `ui.tsx` (StatusBadge, Skeletons, SkillTag, ProjectCard, animations, buttons, forms) and `app-shell.tsx` (Nav + Footer) |
-| `server/` | Server-only BFF layer: Appwrite admin client + services (projects, profiles, applications, stats) |
-| `lib/` | Frontend models (`models.ts`), API fetch wrapper, JWT cookie helpers, query keys, legacy mock data (`data.ts`) |
+| `components/assistant/` | Floating signed-in project assistant widget, compact project result cards, and mount wrapper |
+| `server/` | Server-only BFF layer: Appwrite admin client + services (projects, profiles, applications, stats), `rate-limit.ts`, and `assistant/` (catalog search + system prompt) |
+| `lib/` | Frontend models (`models.ts`), API fetch wrapper, JWT cookie helpers, query keys, `assistant/types.ts` (assistant project/search types and runtime guards), legacy mock data (`data.ts`) |
 | `providers/` | `QueryProvider` (React Query) and `AuthProvider` (auth context via `useAuth()`) |
 | `hooks/` | TanStack Query hooks for projects, applications, skills, profiles, dashboard stats |
 | `scripts/` | `init-appwrite.ts` — idempotent TablesDB initializer (⚠️ contains hardcoded real credentials) |
@@ -54,6 +55,7 @@ All server routes authenticate via JWT `Authorization: Bearer` header (`server/a
 | GET | `/api/users/me/stats` | yes | Dashboard stats |
 | GET | `/api/users/[username]` | no | Public user profile |
 | GET | `/api/skills` | no | All skills (limit 200) |
+| POST | `/api/assistant` | yes | Streaming Gemini project assistant: read-only project search tools, sanitized text history, 30 messages/hour |
 
 **Gaps**: no `PATCH /api/users/me` (settings talks to Appwrite directly), no `/api/auth/*` routes.
 
@@ -80,9 +82,11 @@ All server routes authenticate via JWT `Authorization: Bearer` header (`server/a
 
 Server services (`server/services/`): `project.service.ts`, `profile.service.ts`, `application.service.ts`, `stats.service.ts` — join row tables into the nested frontend models (`lib/models.ts`: Project, TeamMember, SkillNeed, UserProfile, Application, DashboardStats).
 
+The assistant builds a read-only project catalog from `server/assistant/catalog.ts`, ranks open projects in memory, and prompts Gemini from `server/assistant/prompt.ts`. `server/rate-limit.ts` keeps an in-memory hourly bucket per user.
+
 ## Environment Variables
 
-`NEXT_PUBLIC_APPWRITE_URL`, `NEXT_PUBLIC_APPWRITE_PROJECT_ID`, `NEXT_PUBLIC_APPWRITE_PROJECT_NAME`, `NEXT_PUBLIC_APPWRITE_ENDPOINT`, `NEXT_PUBLIC_APPWRITE_BUCKET_ID`, `NEXT_PUBLIC_APPWRITE_DATABASE_ID`, 8× `NEXT_PUBLIC_APPWRITE_TABLE_*` (all in `app/config/config.ts`), plus server-only `APPWRITE_API_KEY`.
+`NEXT_PUBLIC_APPWRITE_URL`, `NEXT_PUBLIC_APPWRITE_PROJECT_ID`, `NEXT_PUBLIC_APPWRITE_PROJECT_NAME`, `NEXT_PUBLIC_APPWRITE_ENDPOINT`, `NEXT_PUBLIC_APPWRITE_BUCKET_ID`, `NEXT_PUBLIC_APPWRITE_DATABASE_ID`, 8× `NEXT_PUBLIC_APPWRITE_TABLE_*` (all in `app/config/config.ts`), plus server-only `APPWRITE_API_KEY`, `GEMINI_API_KEY` (project assistant), and optional `GEMINI_MODEL` (defaults to `gemini-3.8-flash`).
 
 ## Commands
 
@@ -99,3 +103,4 @@ Server services (`server/services/`): `project.service.ts`, `profile.service.ts`
 - `lib/data.ts` is legacy mock data, no longer used by pages.
 - `app/projects/[projectId]/page.tsx` has an Apply button with a circular dependency warning in hooks (see `hooks/use-applications.ts`).
 - `BFF-Integration-Analysis.md` documents the BFF migration plan (now mostly implemented); `DatabaseArchitecture.md` has the ER design (Firestore translation superseded).
+- The project assistant keeps chat history in browser memory only, and its hourly rate limit lives in server process memory (best effort, not shared across serverless instances).

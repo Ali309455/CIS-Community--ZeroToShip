@@ -27,16 +27,20 @@ export function text(value: unknown, label: string, max: number, required = true
   return s;
 }
 
+export function errorResponse(error: unknown) {
+  if (error instanceof HttpError || error instanceof AuthError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
+  }
+  console.error(error);
+  // While developing, say what broke (e.g. a missing table or API key scope).
+  const detail = process.env.NODE_ENV === "development" && error instanceof Error ? `: ${error.message}` : "";
+  return NextResponse.json({ error: `Something went wrong${detail}` }, { status: 500 });
+}
+
 export async function handle(run: () => Promise<unknown>, status = 200) {
   try {
     return NextResponse.json(await run(), { status });
   } catch (error) {
-    if (error instanceof HttpError || error instanceof AuthError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
-    }
-    console.error(error);
-    // While developing, say what broke (e.g. a missing table or API key scope).
-    const detail = process.env.NODE_ENV === "development" && error instanceof Error ? `: ${error.message}` : "";
-    return NextResponse.json({ error: `Something went wrong${detail}` }, { status: 500 });
+    return errorResponse(error);
   }
 }

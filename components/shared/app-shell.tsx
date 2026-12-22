@@ -12,6 +12,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { VerifyBanner } from "@/components/shared/verify-banner";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Skeleton, UserAvatar } from "@/components/shared/ui";
+import { AssistantMount } from "@/components/assistant/assistant-mount";
 
 function UserMenu({ id, name, avatar, onSignOut }: { id: string; name: string; avatar: string; onSignOut: () => void }) {
   const item = "flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer outline-none data-[highlighted]:bg-raise";
@@ -173,6 +174,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {!isAuth && <VerifyBanner />}
       {PROTECTED.some((r) => r.test(pathname)) ? <RequireAuth>{children}</RequireAuth> : children}
       {!isAuth && <Footer />}
+      {!isAuth && <AssistantMount />}
     </div>
   );
 }
