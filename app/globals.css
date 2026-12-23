@@ -51,6 +51,8 @@
   --color-raise: var(--raise);
   --color-ink: var(--ink);
   --color-line: var(--line);
+  --color-solid: var(--solid);
+  --color-on-solid: var(--on-solid);
 }
 
 :root {

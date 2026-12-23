@@ -46,9 +46,9 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  ...(process.env.GOOGLE_SITE_VERIFICATION
-    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
-    : {}),
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION ?? "41eEk6pSsaJlkiyNToTlY-vDldKlsVaMYN7u0YYfHoQ",
+  },
   formatDetection: { email: false, address: false, telephone: false },
 };
 
