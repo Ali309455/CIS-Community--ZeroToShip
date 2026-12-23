@@ -160,7 +160,12 @@ export async function POST(request: NextRequest) {
       stopWhen: isStepCount(4),
       abortSignal: request.signal,
       temperature: 0.4,
-      maxOutputTokens: 900,
+      // Thinking tokens count towards this limit, so leave room for the actual reply.
+      maxOutputTokens: 4000,
+      reasoning: "low",
+      onFinish: ({ finishReason, text }) => {
+        if (!text.trim()) console.warn("Assistant reply had no text. Finish reason:", finishReason);
+      },
     });
 
     const stream = toUIMessageStream({

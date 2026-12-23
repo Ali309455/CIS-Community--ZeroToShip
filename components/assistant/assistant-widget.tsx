@@ -104,7 +104,7 @@ function UserMessage({ message }: { message: UIMessage }) {
   );
 }
 
-function AssistantMessage({ message }: { message: UIMessage }) {
+function AssistantMessage({ message, pending }: { message: UIMessage; pending: boolean }) {
   const text = messageText(message);
   const seen = new Set<string>();
   const content: React.ReactNode[] = [];
@@ -190,7 +190,10 @@ function AssistantMessage({ message }: { message: UIMessage }) {
     content.push(<AssistantProjectCard key={key} project={project} />);
   }
 
-  if (!text && content.length === 0) return null;
+  if (!text && content.length === 0) {
+    if (pending) return null;
+    return toolNote("error", "No reply came back. Please try asking again.");
+  }
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -438,7 +441,7 @@ export function AssistantWidget({ profile }: { profile: UserProfile }) {
             ) : (
               messages.map((message) => {
                 if (message.role === "user") return <UserMessage key={message.id} message={message} />;
-                if (message.role === "assistant") return <AssistantMessage key={message.id} message={message} />;
+                if (message.role === "assistant") return <AssistantMessage key={message.id} message={message} pending={busy && message === lastMessage} />;
                 return null;
               })
             )}
