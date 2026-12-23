@@ -355,10 +355,17 @@ export default function ProjectDetail() {
 
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-3">
           <h1 className="pb-h1 break-words min-w-0">{project.title}</h1>
-          {isOwner && (
-            <div className="flex gap-2 shrink-0">
-              <Link href={`/projects/${project.id}/edit`} className="pb-btn">Edit project</Link>
-              <Link href="/dashboard/applications" className="pb-btn pb-btn-line">Applications</Link>
+          {!isSample && (isOwner || onTeam) && (
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <Link href={`/projects/${project.id}/workspace`} className="pb-btn pb-btn-signal">
+                Open team workspace
+              </Link>
+              {isOwner && (
+                <>
+                  <Link href={`/projects/${project.id}/edit`} className="pb-btn">Edit project</Link>
+                  <Link href="/dashboard/applications" className="pb-btn pb-btn-line">Applications</Link>
+                </>
+              )}
             </div>
           )}
         </div>

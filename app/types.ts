@@ -90,6 +90,8 @@ export interface ProjectRow extends Models.Row {
   description: string;
   status: ProjectStatus;
   scale: ProjectScale;
+  /** Team-only briefing shown at the top of the workspace. */
+  workspaceNote?: string | null;
 }
 
 // ---------------------------------------------------------------------
@@ -128,6 +130,60 @@ export interface ApplicationRow extends Models.Row {
 }
 
 // ---------------------------------------------------------------------
+// projectMessages  (team-only workspace chat)
+// ---------------------------------------------------------------------
+export interface ProjectMessageRow extends Models.Row {
+  projectId: string; // FK -> projects.$id
+  authorId: string; // FK -> users.$id
+  body: string;
+}
+
+// ---------------------------------------------------------------------
+// projectTasks  (team-only next steps)
+// ---------------------------------------------------------------------
+export type TaskStatus = "todo" | "doing" | "done";
+
+export interface ProjectTaskRow extends Models.Row {
+  projectId: string; // FK -> projects.$id
+  title: string;
+  status: TaskStatus;
+  assigneeId?: string | null; // FK -> users.$id, empty when unassigned
+  createdBy: string; // FK -> users.$id
+}
+
+// ---------------------------------------------------------------------
+// projectLinks  (shared resources in the workspace)
+// ---------------------------------------------------------------------
+export interface ProjectLinkRow extends Models.Row {
+  projectId: string; // FK -> projects.$id
+  label: string;
+  url: string;
+  addedBy: string; // FK -> users.$id
+}
+
+// ---------------------------------------------------------------------
+// directConversations  (1:1 DM thread between two teammates)
+// ---------------------------------------------------------------------
+export interface DirectConversationRow extends Models.Row {
+  userA: string; // FK -> users.$id (lexicographically smaller ID)
+  userB: string; // FK -> users.$id
+  lastMessageAt: string; // ISO timestamp, sortable as text
+  lastMessagePreview: string;
+  lastSenderId: string; // FK -> users.$id
+}
+
+// ---------------------------------------------------------------------
+// directMessages  (messages inside a DM conversation)
+// ---------------------------------------------------------------------
+export interface DirectMessageRow extends Models.Row {
+  conversationId: string; // FK -> directConversations.$id
+  senderId: string; // FK -> users.$id
+  recipientId: string; // FK -> users.$id
+  body: string;
+  read: boolean;
+}
+
+// ---------------------------------------------------------------------
 // notifications  (in-app inbox per user)
 // ---------------------------------------------------------------------
 export type NotificationType =
@@ -135,7 +191,9 @@ export type NotificationType =
   | "application_accepted"
   | "application_rejected"
   | "member_added"
-  | "member_removed";
+  | "member_removed"
+  | "task_assigned"
+  | "direct_message";
 
 export interface NotificationRow extends Models.Row {
   userId: string; // FK -> users.$id (recipient)

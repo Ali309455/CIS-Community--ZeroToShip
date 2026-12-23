@@ -208,7 +208,15 @@ export async function deleteProject(id: string, userId: string) {
   if (!row) throw new HttpError(404, "Project not found");
   if (row.ownerId !== userId) throw new HttpError(403, "Only the project owner can delete");
 
-  for (const tableId of [tableIds.applications, tableIds.projectMembers, tableIds.projectSkillNeeds]) {
+  const children = [
+    tableIds.applications,
+    tableIds.projectMembers,
+    tableIds.projectSkillNeeds,
+    tableIds.projectMessages,
+    tableIds.projectTasks,
+    tableIds.projectLinks,
+  ];
+  for (const tableId of children) {
     for (const child of await listAll(tableId, [Query.equal("projectId", id)])) {
       await getTables().deleteRow({ databaseId, tableId, rowId: child.$id });
     }

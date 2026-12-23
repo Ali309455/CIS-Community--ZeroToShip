@@ -27,4 +27,15 @@ export const queryKeys = {
   dashboard: {
     all: ["dashboard"] as const,
   },
+  workspace: {
+    all: ["workspace"] as const,
+    detail: (projectId: string) => [...queryKeys.workspace.all, "detail", projectId] as const,
+    messages: (projectId: string) => [...queryKeys.workspace.all, "messages", projectId] as const,
+  },
+  messages: {
+    all: ["messages"] as const,
+    conversations: () => [...queryKeys.messages.all, "conversations"] as const,
+    unread: () => [...queryKeys.messages.all, "unread"] as const,
+    thread: (peerId: string) => [...queryKeys.messages.all, "thread", peerId] as const,
+  },
 };

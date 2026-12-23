@@ -29,6 +29,10 @@ function created(label: string) {
   log(`✓ created ${label}`);
 }
 
+function updated(label: string) {
+  log(`✓ updated ${label}`);
+}
+
 function skipped(label: string, reason: string) {
   log(`- skipped ${label} (${reason})`);
 }
@@ -266,6 +270,7 @@ function buildSchema(): TableSchema[] {
           elements: ["personal", "industry_level"],
           required: true,
         },
+        { type: "text", key: "workspaceNote", required: false },
       ],
       indexes: [
         {
@@ -403,6 +408,179 @@ function buildSchema(): TableSchema[] {
       ],
     },
     {
+      tableId: t("PROJECT_MESSAGES", "projectMessages"),
+      name: "projectMessages",
+      columns: [
+        {
+          type: "varchar",
+          key: "projectId",
+          size: 36,
+          required: true,
+        },
+        {
+          type: "varchar",
+          key: "authorId",
+          size: 36,
+          required: true,
+        },
+        { type: "text", key: "body", required: true },
+      ],
+      indexes: [
+        {
+          key: "idx_projectId",
+          type: TablesDBIndexType.Key,
+          columns: ["projectId"],
+        },
+      ],
+    },
+    {
+      tableId: t("PROJECT_TASKS", "projectTasks"),
+      name: "projectTasks",
+      columns: [
+        {
+          type: "varchar",
+          key: "projectId",
+          size: 36,
+          required: true,
+        },
+        { type: "varchar", key: "title", size: 160, required: true },
+        {
+          type: "enum",
+          key: "status",
+          elements: ["todo", "doing", "done"],
+          required: true,
+        },
+        {
+          type: "varchar",
+          key: "assigneeId",
+          size: 36,
+          required: false,
+        },
+        {
+          type: "varchar",
+          key: "createdBy",
+          size: 36,
+          required: true,
+        },
+      ],
+      indexes: [
+        {
+          key: "idx_projectId",
+          type: TablesDBIndexType.Key,
+          columns: ["projectId"],
+        },
+      ],
+    },
+    {
+      tableId: t("PROJECT_LINKS", "projectLinks"),
+      name: "projectLinks",
+      columns: [
+        {
+          type: "varchar",
+          key: "projectId",
+          size: 36,
+          required: true,
+        },
+        { type: "varchar", key: "label", size: 80, required: true },
+        { type: "url", key: "url", required: true },
+        {
+          type: "varchar",
+          key: "addedBy",
+          size: 36,
+          required: true,
+        },
+      ],
+      indexes: [
+        {
+          key: "idx_projectId",
+          type: TablesDBIndexType.Key,
+          columns: ["projectId"],
+        },
+      ],
+    },
+    {
+      tableId: t("DIRECT_CONVERSATIONS", "directConversations"),
+      name: "directConversations",
+      columns: [
+        {
+          type: "varchar",
+          key: "userA",
+          size: 36,
+          required: true,
+        },
+        {
+          type: "varchar",
+          key: "userB",
+          size: 36,
+          required: true,
+        },
+        // ISO timestamps: sortable as text and kept in UTC.
+        { type: "varchar", key: "lastMessageAt", size: 40, required: true },
+        { type: "varchar", key: "lastMessagePreview", size: 200, required: true },
+        {
+          type: "varchar",
+          key: "lastSenderId",
+          size: 36,
+          required: true,
+        },
+      ],
+      indexes: [
+        {
+          key: "idx_userA",
+          type: TablesDBIndexType.Key,
+          columns: ["userA"],
+        },
+        {
+          key: "idx_userB",
+          type: TablesDBIndexType.Key,
+          columns: ["userB"],
+        },
+      ],
+    },
+    {
+      tableId: t("DIRECT_MESSAGES", "directMessages"),
+      name: "directMessages",
+      columns: [
+        {
+          type: "varchar",
+          key: "conversationId",
+          size: 36,
+          required: true,
+        },
+        {
+          type: "varchar",
+          key: "senderId",
+          size: 36,
+          required: true,
+        },
+        {
+          type: "varchar",
+          key: "recipientId",
+          size: 36,
+          required: true,
+        },
+        { type: "text", key: "body", required: true },
+        { type: "boolean", key: "read", required: true },
+      ],
+      indexes: [
+        {
+          key: "idx_conversationId",
+          type: TablesDBIndexType.Key,
+          columns: ["conversationId"],
+        },
+        {
+          key: "idx_recipientId_read",
+          type: TablesDBIndexType.Key,
+          columns: ["recipientId", "read"],
+        },
+        {
+          key: "idx_conversation_recipient_read",
+          type: TablesDBIndexType.Key,
+          columns: ["conversationId", "recipientId", "read"],
+        },
+      ],
+    },
+    {
       tableId: t("NOTIFICATIONS", "notifications"),
       name: "notifications",
       columns: [
@@ -421,6 +599,8 @@ function buildSchema(): TableSchema[] {
             "application_rejected",
             "member_added",
             "member_removed",
+            "task_assigned",
+            "direct_message",
           ],
           required: true,
         },
@@ -555,7 +735,28 @@ async function ensureColumn(
   col: ColumnDef,
 ): Promise<void> {
   try {
-    await tablesDB.getColumn({ databaseId, tableId, key: col.key });
+    const existing = await tablesDB.getColumn({ databaseId, tableId, key: col.key });
+    if (col.type === "enum") {
+      const current = (existing as { elements?: string[] }).elements ?? [];
+      const changed =
+        current.length !== col.elements.length || col.elements.some((element) => !current.includes(element));
+      if (changed) {
+        try {
+          await tablesDB.updateEnumColumn({
+            databaseId,
+            tableId,
+            key: col.key,
+            elements: col.elements,
+            required: col.required,
+            // The SDK requires xdefault even when the column has no default; null clears it.
+            xdefault: col.xdefault ?? (null as unknown as string),
+          });
+          updated(`enum "${col.key}"`);
+        } catch (err) {
+          skipped(`enum update "${col.key}"`, (err as Error).message ?? "unknown error");
+        }
+      }
+    }
     return; // already exists
   } catch {
     // column doesn't exist, create it

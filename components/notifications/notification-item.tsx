@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CircleCheck, CircleX, FileText, UserMinus, UserPlus } from "lucide-react";
+import { CircleCheck, CircleX, FileText, ListTodo, MessageSquare, UserMinus, UserPlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { formatRelativeTime } from "@/lib/format";
 import type { Notification, NotificationType } from "@/lib/models";
@@ -27,6 +27,16 @@ const TYPE_META: Record<NotificationType, { icon: LucideIcon; color: string; bg:
     icon: UserMinus,
     color: "var(--alert)",
     bg: "color-mix(in srgb, var(--alert) 12%, transparent)",
+  },
+  task_assigned: {
+    icon: ListTodo,
+    color: "var(--signal-text)",
+    bg: "var(--tint)",
+  },
+  direct_message: {
+    icon: MessageSquare,
+    color: "var(--signal-text)",
+    bg: "var(--tint)",
   },
 };
 

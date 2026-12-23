@@ -44,6 +44,11 @@ export const tableIds = {
   projectSkillNeeds: process.env.NEXT_PUBLIC_APPWRITE_TABLE_PROJECT_SKILL_NEEDS || "projectSkillNeeds",
   applications: process.env.NEXT_PUBLIC_APPWRITE_TABLE_APPLICATIONS || "applications",
   notifications: process.env.NEXT_PUBLIC_APPWRITE_TABLE_NOTIFICATIONS || "notifications",
+  projectMessages: process.env.NEXT_PUBLIC_APPWRITE_TABLE_PROJECT_MESSAGES || "projectMessages",
+  projectTasks: process.env.NEXT_PUBLIC_APPWRITE_TABLE_PROJECT_TASKS || "projectTasks",
+  projectLinks: process.env.NEXT_PUBLIC_APPWRITE_TABLE_PROJECT_LINKS || "projectLinks",
+  directConversations: process.env.NEXT_PUBLIC_APPWRITE_TABLE_DIRECT_CONVERSATIONS || "directConversations",
+  directMessages: process.env.NEXT_PUBLIC_APPWRITE_TABLE_DIRECT_MESSAGES || "directMessages",
 } as const;
 
 const PAGE = 100;

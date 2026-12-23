@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { MessageSquare } from "lucide-react";
 import { PageLoader } from "@/components/shared/brand";
 import { ProjectCard, ProjectGridSkeleton, UserAvatar } from "@/components/shared/ui";
 import { useUserProfile } from "@/hooks/use-profile";
@@ -29,6 +30,8 @@ export default function UserProfile() {
 
   const userProjects =
     allProjects?.filter((p) => user.projectIds?.includes(p.id) || p.team.some((m) => m.userId === username)) ?? [];
+  const canMessage =
+    !!profile && profile.id !== user.id && !!profile.projectIds?.some((id) => user.projectIds?.includes(id));
 
   return (
     <main className="min-h-screen">
@@ -49,6 +52,11 @@ export default function UserProfile() {
           <div className="flex flex-wrap gap-2 self-start sm:self-center">
             {profile?.id === username && (
               <Link href="/settings" className="pb-btn pb-btn-signal">Edit profile</Link>
+            )}
+            {canMessage && (
+              <Link href={`/messages/${user.id}`} className="pb-btn pb-btn-signal">
+                <MessageSquare size={15} /> Message
+              </Link>
             )}
             <ShareProfile username={username} name={user.name} />
           </div>

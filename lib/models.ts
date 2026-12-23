@@ -21,6 +21,41 @@ export interface TeamMember {
   avatar?: string;
 }
 
+export interface ChatPeer {
+  id: string;
+  name: string;
+  avatar?: string;
+  initials: string;
+}
+
+export interface DirectMessage {
+  id: string;
+  senderId: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface ConversationSummary {
+  peer: ChatPeer;
+  lastMessage: {
+    body: string;
+    senderId: string;
+    createdAt: string;
+  };
+  unreadCount: number;
+  updatedAt: string;
+}
+
+export interface ConversationThread {
+  peer: ChatPeer;
+  messages: DirectMessage[];
+}
+
+export interface MessagesInbox {
+  conversations: ConversationSummary[];
+  unreadCount: number;
+}
+
 export interface SkillNeed {
   id: string;
   skillId: string;
@@ -97,7 +132,9 @@ export type NotificationType =
   | "application_accepted"
   | "application_rejected"
   | "member_added"
-  | "member_removed";
+  | "member_removed"
+  | "task_assigned"
+  | "direct_message";
 
 export interface Notification {
   id: string;
@@ -112,6 +149,60 @@ export interface Notification {
 export interface NotificationSummary {
   notifications: Notification[];
   unreadCount: number;
+}
+
+export type TaskStatus = "todo" | "doing" | "done";
+
+export interface WorkspaceMessage {
+  id: string;
+  projectId: string;
+  authorId: string;
+  authorName: string;
+  authorRole: string;
+  authorAvatar?: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface WorkspaceTask {
+  id: string;
+  projectId: string;
+  title: string;
+  status: TaskStatus;
+  assigneeId: string | null;
+  assigneeName: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface WorkspaceLink {
+  id: string;
+  projectId: string;
+  label: string;
+  url: string;
+  addedBy: string;
+  addedByName: string;
+  createdAt: string;
+}
+
+export interface WorkspaceHeader {
+  id: string;
+  title: string;
+  description: string;
+  status: ProjectStatus;
+  ownerId: string;
+  ownerName: string;
+}
+
+export interface Workspace {
+  project: WorkspaceHeader;
+  isOwner: boolean;
+  myRole: string;
+  note: string;
+  members: TeamMember[];
+  tasks: WorkspaceTask[];
+  links: WorkspaceLink[];
 }
 
 export const STATUS_META: Record<

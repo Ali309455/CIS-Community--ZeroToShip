@@ -11,6 +11,7 @@ import { Logo, PageLoader } from "@/components/shared/brand";
 import { useAuth } from "@/providers/auth-provider";
 import { VerifyBanner } from "@/components/shared/verify-banner";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { MessagesBell } from "@/components/messages/messages-bell";
 import { Skeleton, UserAvatar } from "@/components/shared/ui";
 import { AssistantMount } from "@/components/assistant/assistant-mount";
 
@@ -56,7 +57,7 @@ function Nav() {
   const mobileLinks = [
     ...links,
     ...(profile
-      ? [{ to: "/new", label: "Post a project" }, { to: "/settings", label: "Settings" }]
+      ? [{ to: "/messages", label: "Messages" }, { to: "/new", label: "Post a project" }, { to: "/settings", label: "Settings" }]
       : [{ to: "/sign-in", label: "Sign in" }]),
   ];
 
@@ -79,6 +80,7 @@ function Nav() {
         </div>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          {profile && <MessagesBell />}
           {profile && <NotificationBell />}
           <ThemeToggle />
           {loading ? (
@@ -133,7 +135,15 @@ function Footer() {
   );
 }
 
-const PROTECTED = [/^\/dashboard/, /^\/notifications$/, /^\/new$/, /^\/settings$/, /^\/projects\/[^/]+\/edit$/];
+const PROTECTED = [
+  /^\/dashboard/,
+  /^\/messages/,
+  /^\/notifications$/,
+  /^\/new$/,
+  /^\/settings$/,
+  /^\/projects\/[^/]+\/edit$/,
+  /^\/projects\/[^/]+\/workspace$/,
+];
 
 /** Sends signed-out visitors to the sign-in page. The API enforces access on its own. */
 function RequireAuth({ children }: { children: React.ReactNode }) {

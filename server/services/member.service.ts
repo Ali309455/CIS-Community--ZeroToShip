@@ -56,8 +56,8 @@ export async function addMember(projectId: string, ownerId: string, body: Record
     userId: user.$id,
     type: "member_added",
     title: `Added to ${project.title}`,
-    body: `${project.ownerName} added you as ${role}.`,
-    href: `/projects/${projectId}`,
+    body: `${project.ownerName} added you as ${role}. Meet the team in the workspace.`,
+    href: `/projects/${projectId}/workspace`,
   });
 }
 

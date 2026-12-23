@@ -158,8 +158,8 @@ export async function decideApplication(applicationId: string, userId: string, s
       userId: app.applicantId,
       type: "application_accepted",
       title: `You're on ${project.title}`,
-      body: `Your application for ${roleTitle || "the role"} was accepted.`,
-      href: `/projects/${app.projectId}`,
+      body: `Your application for ${roleTitle || "the role"} was accepted. Meet the team in the workspace.`,
+      href: `/projects/${app.projectId}/workspace`,
     });
   } else {
     await notify({
