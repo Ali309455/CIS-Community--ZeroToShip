@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
           query: z.string().max(200).optional().describe("Keywords from the student's request, such as 'AI study app' or 'design'."),
           skill: z.string().max(64).optional().describe("Exact skill name, such as React, Python, or UI/UX. If unsure of the exact name, use query instead."),
           status: z.enum(["idea", "in_progress", "recruiting"]).optional().describe("Filter by project status."),
-          university: z.string().max(128).optional().describe("Exact university name."),
+          university: z.string().max(128).optional().describe("University name, such as NED University of Engineering & Technology. Common names and abbreviations like NED or IBA are accepted."),
           includeMine: z.boolean().optional().describe("Include projects the student already owns or joined. Defaults to false."),
           onlyOpenRoles: z.boolean().optional().describe("Only include projects with at least one open role. Defaults to true."),
           limit: z.number().int().min(1).max(8).optional().describe("Maximum projects to return. Defaults to 5."),

@@ -1,5 +1,6 @@
 import { getTables, databaseId, tableIds, Query, ID, listAll, listIn, findRow } from "../client";
 import { HttpError, text } from "../http";
+import { canonicalizeUniversity } from "@/lib/universities";
 import { skillIdsByName } from "./skill.service";
 import type { UserRow, UserLinkRow, UserSkillRow, SkillRow, ProjectMemberRow, ProjectRow } from "@/app/types";
 import type { UserProfile, UserLink } from "@/lib/models";
@@ -81,7 +82,7 @@ export async function getUserProfile(userId: string, includeEmail = false): Prom
     name: user.name,
     email: includeEmail ? user.email : "",
     department: user.department ?? "",
-    university: user.university ?? "",
+    university: canonicalizeUniversity(user.university ?? "") ?? user.university ?? "",
     avatar: user.avatar ?? "",
     emailVerified: same(user.verifiedEmail, user.email),
     skills: userSkills.map((s) => ({
@@ -127,7 +128,12 @@ export async function updateProfile(userId: string, body: Record<string, unknown
   const data: Record<string, string> = {};
   if (body.name !== undefined) data.name = text(body.name, "Name", 128);
   if (body.department !== undefined) data.department = text(body.department, "Department", 128, false);
-  if (body.university !== undefined) data.university = text(body.university, "University", 128, false);
+  if (body.university !== undefined) {
+    const raw = text(body.university, "University", 128, false);
+    const university = canonicalizeUniversity(raw);
+    if (!university) throw new HttpError(400, "Choose a university from the list");
+    data.university = university;
+  }
 
   if (body.avatar !== undefined) {
     const avatar = typeof body.avatar === "string" ? body.avatar : "";

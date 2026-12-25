@@ -6,6 +6,7 @@ import { SkillTag, ProjectCard, RoleCard, ProjectGridSkeleton, SkillTagSkeleton,
 import { useProjects } from "@/hooks/use-projects";
 import { useSkills } from "@/hooks/use-skills";
 import { useAuth } from "@/providers/auth-provider";
+import { sameUniversity } from "@/lib/universities";
 import type { ProjectStatus } from "@/lib/models";
 
 export default function Browse() {
@@ -47,7 +48,7 @@ function BrowseContent() {
   const has = (text: string) => text.toLowerCase().includes(q);
 
   const visible = (projects ?? []).filter(
-    (p) => (status === "all" || p.status === status) && (!mineOnly || p.university === profile?.university),
+    (p) => (status === "all" || p.status === status) && (!mineOnly || sameUniversity(p.university, profile?.university)),
   );
   const shownProjects = visible.filter(
     (p) =>

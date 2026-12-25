@@ -3,6 +3,7 @@ import { HttpError, text } from "../http";
 import { checkRateLimit } from "../rate-limit";
 import { isMockProjectId } from "@/mocks/ids";
 import { initials } from "@/lib/format";
+import { isValidDateKey } from "@/lib/task-dates";
 import { notify } from "./notification.service";
 import type {
   ProjectRow,
@@ -103,6 +104,7 @@ function toTask(row: ProjectTaskRow, users: UserMap): WorkspaceTask {
     assigneeName: assigneeId ? users.get(assigneeId)?.name ?? "Former member" : "",
     createdBy: row.createdBy,
     createdByName: users.get(row.createdBy)?.name ?? "Former member",
+    dueDate: row.dueDate?.trim() || null,
     createdAt: row.$createdAt,
   };
 }
@@ -237,6 +239,15 @@ function parseTaskStatus(value: unknown): TaskStatus {
   return value as TaskStatus;
 }
 
+function parseDueDate(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value !== "string") throw new HttpError(400, "Enter a valid due date");
+  const dueDate = value.trim();
+  if (!dueDate) return "";
+  if (!isValidDateKey(dueDate)) throw new HttpError(400, "Enter a valid due date");
+  return dueDate;
+}
+
 function parseAssignee(access: Access, value: unknown): string {
   const assigneeId = text(value, "Assignee", 36, false);
   if (!assigneeId) return "";
@@ -271,13 +282,14 @@ export async function createTask(
   if (!access.isOwner) throw new HttpError(403, "Only the project owner can add tasks");
   const title = text(body.title, "Task", 160);
   const assigneeId = parseAssignee(access, body.assigneeId);
+  const dueDate = parseDueDate(body.dueDate);
   enforceLimit(`workspace:task:${userId}`, 20, 60_000, "You're adding tasks too quickly.");
 
   const row = await getTables().createRow<ProjectTaskRow>({
     databaseId,
     tableId: tableIds.projectTasks,
     rowId: ID.unique(),
-    data: { projectId, title, status: "todo", assigneeId, createdBy: userId },
+    data: { projectId, title, status: "todo", assigneeId, createdBy: userId, dueDate },
   });
 
   const users = await loadUsers([row.createdBy, assigneeId].filter(Boolean));
@@ -300,7 +312,22 @@ export async function updateTask(
 
   const data: Record<string, unknown> = {};
   if (body.status !== undefined) data.status = parseTaskStatus(body.status);
-  if (body.assigneeId !== undefined) data.assigneeId = parseAssignee(access, body.assigneeId);
+  if (body.assigneeId !== undefined) {
+    const assigneeId = parseAssignee(access, body.assigneeId);
+    data.assigneeId = assigneeId;
+    if (assigneeId !== (row.assigneeId?.trim() || "")) {
+      data.reminderTwoDaysFor = "";
+      data.reminderOneDayFor = "";
+    }
+  }
+  if (body.dueDate !== undefined) {
+    const dueDate = parseDueDate(body.dueDate);
+    data.dueDate = dueDate;
+    if (dueDate !== (row.dueDate?.trim() || "")) {
+      data.reminderTwoDaysFor = "";
+      data.reminderOneDayFor = "";
+    }
+  }
   if (body.title !== undefined) {
     if (row.createdBy !== userId && !access.isOwner) {
       throw new HttpError(403, "Only the person who added this task or the owner can rename it");

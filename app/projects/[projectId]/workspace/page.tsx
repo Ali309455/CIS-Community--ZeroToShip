@@ -1,21 +1,26 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PageLoader } from "@/components/shared/brand";
 import { StatusBadge } from "@/components/shared/ui";
 import { WorkspaceChat } from "@/components/workspace/chat";
-import { WorkspaceTasks } from "@/components/workspace/tasks";
+import { WorkspaceDeadlines } from "@/components/workspace/deadlines";
+import { WorkspaceTasks, type TaskFocusRequest } from "@/components/workspace/tasks";
 import { WorkspaceBriefing, WorkspaceLinks, WorkspaceTeam } from "@/components/workspace/sidebar";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { useAuth } from "@/providers/auth-provider";
 import { ApiError } from "@/lib/api-client";
+import { todayKey } from "@/lib/task-dates";
 
 export default function WorkspacePage() {
   const { projectId } = useParams<{ projectId: string }>();
   const { profile } = useAuth();
   const { data: workspace, isLoading, isError, error, refetch } = useWorkspace(projectId);
+  const [focusRequest, setFocusRequest] = useState<TaskFocusRequest | null>(null);
+  const today = todayKey();
 
   if (isLoading) return <PageLoader label="Opening workspace" />;
 
@@ -84,6 +89,10 @@ export default function WorkspacePage() {
   const { project, isOwner, myRole, note, members, tasks, links } = workspace;
   const currentUserId = profile?.id ?? "";
 
+  const selectTask = (taskId: string) => {
+    setFocusRequest((prev) => ({ id: taskId, nonce: (prev?.nonce ?? 0) + 1 }));
+  };
+
   return (
     <main className="min-h-screen">
       <div className="pb-wrap">
@@ -121,6 +130,10 @@ export default function WorkspacePage() {
           </p>
         )}
 
+        <div className="mb-4">
+          <WorkspaceDeadlines tasks={tasks} today={today} onSelectTask={selectTask} />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4 items-start">
           <div className="space-y-4 min-w-0">
             <WorkspaceChat projectId={projectId} currentUserId={currentUserId} isOwner={isOwner} />
@@ -130,6 +143,8 @@ export default function WorkspacePage() {
               members={members}
               currentUserId={currentUserId}
               isOwner={isOwner}
+              today={today}
+              focusRequest={focusRequest}
             />
           </div>
           <aside className="space-y-4 min-w-0">

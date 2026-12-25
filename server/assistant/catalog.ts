@@ -6,6 +6,7 @@ import type {
   AssistantSearchResult,
 } from "@/lib/assistant/types";
 import type { Project, UserProfile } from "@/lib/models";
+import { canonicalizeUniversity, sameUniversity } from "@/lib/universities";
 import { isMockProjectId } from "@/mocks/ids";
 import { listProjects } from "@/server/services/project.service";
 
@@ -66,7 +67,7 @@ function toAssistantProject(
     description: clip(project.description, DETAIL_DESCRIPTION_LIMIT),
     status: project.status,
     scale: project.scale,
-    university: project.university.trim(),
+    university: canonicalizeUniversity(project.university) ?? project.university.trim(),
     ownerName: project.ownerName.trim(),
     skills: project.skills.slice(0, MAX_SKILLS),
     openRoles,
@@ -82,7 +83,7 @@ export async function buildAssistantCatalog(profile: UserProfile): Promise<Assis
   const all = await listProjects({});
   const mine = new Set(profile.projectIds);
   const userSkills = [...new Set(profile.skills.map((skill) => skill.label.trim()).filter(Boolean))];
-  const userUniversity = profile.university.trim();
+  const userUniversity = canonicalizeUniversity(profile.university) ?? profile.university.trim();
   const currentProjects = [
     ...new Set(
       all
@@ -195,20 +196,20 @@ export function searchCatalog(catalog: AssistantCatalog, input: AssistantSearchI
   const tokens = tokenizeQuery(normalizeText(input.query, MAX_QUERY_LENGTH));
   const patterns = tokens.map(tokenPattern);
   const skill = skillKey(normalizeText(input.skill, 64));
-  const university = normalizeText(input.university, 128).toLowerCase();
+  const university = normalizeText(input.university, 128);
   const status = isAssistantProjectStatus(input.status) ? input.status : undefined;
   const includeMine = input.includeMine === true;
   const onlyOpenRoles = input.onlyOpenRoles !== false;
   const rawLimit =
     typeof input.limit === "number" && Number.isFinite(input.limit) ? Math.trunc(input.limit) : DEFAULT_LIMIT;
   const limit = Math.min(MAX_LIMIT, Math.max(1, rawLimit));
-  const userUniversity = catalog.userUniversity.toLowerCase();
+  const userUniversity = catalog.userUniversity;
 
   const scored: { project: AssistantProject; score: number }[] = [];
   for (const project of catalog.projects) {
     if (!includeMine && project.isMine) continue;
     if (status && project.status !== status) continue;
-    if (university && project.university.toLowerCase() !== university) continue;
+    if (university && !sameUniversity(project.university, university)) continue;
     if (onlyOpenRoles && project.openRoles.length === 0) continue;
 
     if (skill) {
@@ -242,7 +243,7 @@ export function searchCatalog(catalog: AssistantCatalog, input: AssistantSearchI
 
     if (project.status === "recruiting") score += 2;
     if (project.openRoles.length > 0) score += 1;
-    if (userUniversity && project.university.toLowerCase() === userUniversity) score += 2;
+    if (userUniversity && sameUniversity(project.university, userUniversity)) score += 2;
     scored.push({ project, score });
   }
 

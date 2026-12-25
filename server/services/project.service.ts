@@ -4,6 +4,7 @@ import { HttpError, text } from "../http";
 import type { ProjectRow, ProjectMemberRow, ProjectSkillNeedRow, SkillRow, UserRow } from "@/app/types";
 import type { Project, TeamMember, SkillNeed } from "@/lib/models";
 import { initials } from "@/lib/format";
+import { canonicalizeUniversity, sameUniversity } from "@/lib/universities";
 import { MOCK_PROJECTS, findMockProject } from "@/mocks";
 import { skillIdsByName } from "./skill.service";
 
@@ -58,7 +59,7 @@ async function hydrate(rows: ProjectRow[], withAvatars = false): Promise<Project
       spotsOpen: needList.reduce((sum, n) => sum + n.spotsOpen, 0),
       owner: row.ownerId,
       ownerName,
-      university: owner?.university ?? "",
+      university: canonicalizeUniversity(owner?.university ?? "") ?? owner?.university ?? "",
       team,
       needs: needList,
     };
@@ -96,7 +97,7 @@ export async function listProjects(filters: {
     const wanted = filters.skill.toLowerCase();
     merged = merged.filter((p) => p.skills.some((s) => s.toLowerCase() === wanted));
   }
-  if (filters.university) merged = merged.filter((p) => p.university === filters.university);
+  if (filters.university) merged = merged.filter((p) => sameUniversity(p.university, filters.university));
   return filters.limit && filters.limit > 0 ? merged.slice(0, filters.limit) : merged;
 }
 

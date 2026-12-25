@@ -173,6 +173,8 @@ export interface WorkspaceTask {
   assigneeName: string;
   createdBy: string;
   createdByName: string;
+  /** Deadline as YYYY-MM-DD, or null when the task has no due date. */
+  dueDate: string | null;
   createdAt: string;
 }
 

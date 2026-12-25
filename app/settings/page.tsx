@@ -8,8 +8,10 @@ import { useAuth } from "@/providers/auth-provider";
 import { useSkills } from "@/hooks/use-skills";
 import authService from "@/app/appwrite/auth";
 import { Combobox, Select } from "@/components/shared/select";
+import { UniversitySelect } from "@/components/shared/university-select";
 import { apiClient } from "@/lib/api-client";
 import { AvatarPicker } from "@/components/profile/avatar-picker";
+import { canonicalizeUniversity } from "@/lib/universities";
 import type { SkillDisplay, UserLink, UserProfile } from "@/lib/models";
 
 const LINK_PLATFORMS = ["GitHub", "LinkedIn", "Twitter", "Portfolio", "Website", "Other"];
@@ -54,7 +56,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
 
   const [name, setName] = useState(profile?.name ?? "");
   const [department, setDepartment] = useState(profile?.department ?? "");
-  const [university, setUniversity] = useState(profile?.university ?? "");
+  const [university, setUniversity] = useState(() => canonicalizeUniversity(profile?.university ?? "") ?? "");
   const [avatar, setAvatar] = useState(profile?.avatar ?? "");
   const [skills, setSkills] = useState<SkillDisplay[]>(profile?.skills ?? []);
   const [links, setLinks] = useState<UserLink[]>(profile?.links ?? []);
@@ -65,7 +67,7 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
     setPrevProfileKey(profileKey);
     setName(profile.name);
     setDepartment(profile.department);
-    setUniversity(profile.university);
+    setUniversity(canonicalizeUniversity(profile.university) ?? "");
     setAvatar(profile.avatar);
     setSkills(profile.skills);
     setLinks(profile.links);
@@ -104,13 +106,18 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile || savingRef.current) return; // a save is already running
+    const selectedUniversity = canonicalizeUniversity(university);
+    if (!selectedUniversity) {
+      toast.error("Choose your university from the list.");
+      return;
+    }
     savingRef.current = true;
     setSaving(true);
 
     try {
       await apiClient("/api/users/me", {
         method: "PATCH",
-        body: JSON.stringify({ name, department, university, ...(avatar !== profile.avatar ? { avatar } : {}), skills: skills.filter((s) => s.label.trim()), links }),
+        body: JSON.stringify({ name, department, university: selectedUniversity, ...(avatar !== profile.avatar ? { avatar } : {}), skills: skills.filter((s) => s.label.trim()), links }),
       });
       await authService.updateName(name);
       await refreshProfile();
@@ -141,8 +148,15 @@ function SettingsForm({ profile }: { profile: UserProfile }) {
                 <FormField label="Department">
                   <input aria-label="Department" value={department} onChange={(e) => setDepartment(e.target.value)} className={inputCls} />
                 </FormField>
-                <FormField label="University">
-                  <input aria-label="University" value={university} onChange={(e) => setUniversity(e.target.value)} className={inputCls} />
+                <FormField
+                  label="University"
+                  hint={
+                    profile.university && !canonicalizeUniversity(profile.university)
+                      ? "Your saved university isn't in the list. Choose the closest match or Other (not listed)."
+                      : undefined
+                  }
+                >
+                  <UniversitySelect value={university} onChange={setUniversity} className={`${inputCls} text-left`} />
                 </FormField>
               </div>
             </div>

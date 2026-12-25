@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Eye, EyeOff, ArrowRight, Check } from "lucide-react";
 import { AuthShell } from "@/components/shared/auth-shell";
+import { UniversitySelect } from "@/components/shared/university-select";
 import authService from "@/app/appwrite/auth";
 import { useAuth } from "@/providers/auth-provider";
 import { apiClient } from "@/lib/api-client";
+import { canonicalizeUniversity } from "@/lib/universities";
 
 const GithubIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -61,7 +63,9 @@ export default function SignUp() {
     setError("");
     if (!name.trim()) { setError("Please enter your name."); return; }
     if (!email.trim()) { setError("Please enter your email."); return; }
-    if (!university.trim()) { setError("Please enter your university."); return; }
+    const selectedUniversity = canonicalizeUniversity(university);
+    if (!selectedUniversity) { setError("Choose your university from the list."); return; }
+    setUniversity(selectedUniversity);
     setStep(2);
   };
 
@@ -222,17 +226,15 @@ export default function SignUp() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
+                  <label htmlFor="signup-university" className="text-xs " style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
                     University
                   </label>
-                  <input
-                    type="text"
+                  <UniversitySelect
+                    id="signup-university"
                     value={university}
-                    onChange={(e) => setUniversity(e.target.value)}
-                    required
-                    placeholder="MIT, Stanford, CMU…"
-                    className={inputBase}
-                    style={inputStyle}
+                    onChange={setUniversity}
+                    placeholder="Search, e.g. NED or IBA"
+                    className={`${inputBase} text-left`}
                   />
                 </div>
 

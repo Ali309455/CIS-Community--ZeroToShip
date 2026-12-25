@@ -1,3 +1,5 @@
+import { formatLongDate } from "@/lib/task-dates";
+
 const NAVY = "#002048";
 const ORANGE = "#F87808";
 const FONT = "'Helvetica Neue', Helvetica, Arial, sans-serif";
@@ -61,4 +63,33 @@ export function verificationEmail({ name, link, base }: { name: string; link: st
   });
   const text = `Hi ${name.split(" ")[0] || "there"},\n\nConfirm your email to start posting projects and applying to roles on PeerBuild. The link works for 24 hours:\n\n${link}\n\nDid not create a PeerBuild account? Ignore this email.`;
   return { subject: "Confirm your PeerBuild email", html, text };
+}
+
+export function taskDueReminderEmail(input: {
+  name: string;
+  taskTitle: string;
+  projectTitle: string;
+  dueDate: string;
+  daysLeft: 1 | 2;
+  link: string;
+  base: string;
+}) {
+  const { name, taskTitle, projectTitle, dueDate, daysLeft, link, base } = input;
+  const first = name.split(" ")[0] || "there";
+  const when = daysLeft === 2 ? "in 2 days" : "tomorrow";
+  const dueDateLabel = formatLongDate(dueDate) || dueDate;
+  const cleanTitle = taskTitle.replace(/\s+/g, " ").trim();
+  const subject = daysLeft === 2 ? `Task due in 2 days: ${cleanTitle}` : `Task due tomorrow: ${cleanTitle}`;
+  const html = brandedEmail({
+    preheader: `${cleanTitle} on ${projectTitle} is due ${when}.`,
+    title: daysLeft === 2 ? "Task due in 2 days" : "Task due tomorrow",
+    body: `<p style="margin:0 0 12px;">Hi ${esc(first)},</p>
+<p style="margin:0 0 12px;">A quick reminder that <strong>${esc(taskTitle)}</strong> in <strong>${esc(projectTitle)}</strong> is due ${when}, on ${esc(dueDateLabel)}.</p>
+<p style="margin:0;">Open the workspace to check the details or mark it done.</p>`,
+    button: { label: "Open workspace", href: link },
+    note: "You're receiving this because this task is assigned to you in PeerBuild. Completing or unassigning it stops further reminders.",
+    base,
+  });
+  const text = `Hi ${first},\n\nA quick reminder that "${taskTitle}" in "${projectTitle}" is due ${when}, on ${dueDateLabel}.\n\nOpen the workspace: ${link}\n\nYou're receiving this because this task is assigned to you in PeerBuild. Completing or unassigning it stops further reminders.`;
+  return { subject, html, text };
 }

@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "setup:db": "tsx --env-file=.env.local scripts/init-appwrite.ts"
+    "test": "tsx --test lib/universities.test.ts lib/task-dates.test.ts lib/task-reminders.test.ts server/email-template.test.ts",
+    "setup:db": "tsx --env-file=.env.local scripts/init-appwrite.ts",
+    "reminders:due": "tsx --env-file=.env.local scripts/send-task-reminders.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.148",

@@ -83,7 +83,7 @@ export function useDeleteMessage(projectId: string) {
 export function useCreateTask(projectId: string) {
   const { detail } = useInvalidateWorkspace(projectId);
   return useMutation({
-    mutationFn: (input: { title: string; assigneeId?: string }) =>
+    mutationFn: (input: { title: string; assigneeId?: string; dueDate?: string }) =>
       apiClient<WorkspaceTask>(`/api/projects/${projectId}/tasks`, {
         method: "POST",
         body: JSON.stringify(input),
@@ -95,14 +95,41 @@ export function useCreateTask(projectId: string) {
 
 export function useUpdateTask(projectId: string) {
   const { detail } = useInvalidateWorkspace(projectId);
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ taskId, ...patch }: { taskId: string; title?: string; status?: TaskStatus; assigneeId?: string }) =>
+    mutationFn: ({
+      taskId,
+      ...patch
+    }: {
+      taskId: string;
+      title?: string;
+      status?: TaskStatus;
+      assigneeId?: string;
+      dueDate?: string | null;
+    }) =>
       apiClient<WorkspaceTask>(`/api/projects/${projectId}/tasks/${taskId}`, {
         method: "PATCH",
         body: JSON.stringify(patch),
       }),
-    onSuccess: () => void detail(),
-    onError,
+    onMutate: async ({ taskId, ...patch }) => {
+      const key = queryKeys.workspace.detail(projectId);
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<Workspace>(key);
+      if (previous) {
+        queryClient.setQueryData<Workspace>(key, {
+          ...previous,
+          tasks: previous.tasks.map((task) => (task.id === taskId ? { ...task, ...patch } : task)),
+        });
+      }
+      return { previous };
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(queryKeys.workspace.detail(projectId), context.previous);
+      }
+      onError(error);
+    },
+    onSettled: () => void detail(),
   });
 }
 

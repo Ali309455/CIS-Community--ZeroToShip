@@ -462,12 +462,37 @@ function buildSchema(): TableSchema[] {
           size: 36,
           required: true,
         },
+        // Optional deadline as a date-only key (YYYY-MM-DD).
+        {
+          type: "varchar",
+          key: "dueDate",
+          size: 10,
+          required: false,
+        },
+        // Due date (YYYY-MM-DD) each reminder stage was last emailed for. Empty means not sent.
+        {
+          type: "varchar",
+          key: "reminderTwoDaysFor",
+          size: 10,
+          required: false,
+        },
+        {
+          type: "varchar",
+          key: "reminderOneDayFor",
+          size: 10,
+          required: false,
+        },
       ],
       indexes: [
         {
           key: "idx_projectId",
           type: TablesDBIndexType.Key,
           columns: ["projectId"],
+        },
+        {
+          key: "idx_dueDate",
+          type: TablesDBIndexType.Key,
+          columns: ["dueDate"],
         },
       ],
     },

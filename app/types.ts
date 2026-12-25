@@ -149,6 +149,9 @@ export interface ProjectTaskRow extends Models.Row {
   status: TaskStatus;
   assigneeId?: string | null; // FK -> users.$id, empty when unassigned
   createdBy: string; // FK -> users.$id
+  dueDate?: string | null; // YYYY-MM-DD, empty when no deadline
+  reminderTwoDaysFor?: string | null; // due date the 2-day email was sent for
+  reminderOneDayFor?: string | null; // due date the 1-day email was sent for
 }
 
 // ---------------------------------------------------------------------
