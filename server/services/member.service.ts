@@ -2,6 +2,7 @@ import { getTables, databaseId, tableIds, Query, ID, listAll } from "../client";
 import { findRow } from "../client";
 import { HttpError, text } from "../http";
 import { notify } from "./notification.service";
+import { recordWorkEnd, tryRecordWorkStart } from "./history.service";
 import type { ProjectRow, ProjectMemberRow, ProjectSkillNeedRow, ApplicationRow, UserRow } from "@/app/types";
 
 async function getProject(id: string) {
@@ -35,12 +36,13 @@ export async function addMember(projectId: string, ownerId: string, body: Record
   if (user.$id === project.ownerId) throw new HttpError(400, "You're already the owner");
   if ((await membership(projectId, user.$id)).length) throw new HttpError(409, "They're already on the team");
 
-  await getTables().createRow({
+  const member = await getTables().createRow<ProjectMemberRow>({
     databaseId,
     tableId: tableIds.projectMembers,
     rowId: ID.unique(),
     data: { projectId, userId: user.$id, role },
   });
+  await tryRecordWorkStart(project, user.$id, role, member.$createdAt);
   // They're in, so a pending application from them is now settled.
   for (const app of await applicationsFrom(projectId, user.$id)) {
     if (app.status === "pending") {
@@ -73,6 +75,9 @@ export async function removeMember(projectId: string, memberId: string, actorId:
   }
   const rows = await membership(projectId, memberId);
   if (!rows.length) throw new HttpError(404, "They're not on this team");
+
+  // Save the past role/dates before the membership row disappears.
+  await recordWorkEnd(project, memberId, rows[0].role, rows[0].$createdAt);
 
   for (const row of rows) {
     await getTables().deleteRow({ databaseId, tableId: tableIds.projectMembers, rowId: row.$id });

@@ -86,7 +86,7 @@ export default function WorkspacePage() {
     );
   }
 
-  const { project, isOwner, myRole, note, members, tasks, links } = workspace;
+  const { project, isOwner, myRole, note, members, tasks, links, reviews } = workspace;
   const currentUserId = profile?.id ?? "";
 
   const selectTask = (taskId: string) => {
@@ -155,7 +155,13 @@ export default function WorkspacePage() {
               currentUserId={currentUserId}
               isOwner={isOwner}
             />
-            <WorkspaceTeam members={members} currentUserId={currentUserId} />
+            <WorkspaceTeam
+              projectId={projectId}
+              projectTitle={project.title}
+              members={members}
+              reviews={reviews}
+              currentUserId={currentUserId}
+            />
           </aside>
         </div>
       </div>

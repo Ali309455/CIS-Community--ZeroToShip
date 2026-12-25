@@ -8,8 +8,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test lib/universities.test.ts lib/task-dates.test.ts lib/task-reminders.test.ts server/email-template.test.ts",
+    "test": "tsx --test lib/universities.test.ts lib/task-dates.test.ts lib/task-reminders.test.ts lib/work-history.test.ts lib/reviews.test.ts server/email-template.test.ts",
     "setup:db": "tsx --env-file=.env.local scripts/init-appwrite.ts",
+    "history:backfill": "tsx --env-file=.env.local scripts/backfill-work-history.ts",
     "reminders:due": "tsx --env-file=.env.local scripts/send-task-reminders.ts"
   },
   "dependencies": {

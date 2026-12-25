@@ -17,6 +17,10 @@ Email confirmation uses [Resend](https://resend.com): add `RESEND_API_KEY`, `EMA
 
 Optional: enable Google and GitHub under Appwrite → Auth → Settings to use those buttons.
 
+## Work history and reviews
+
+Profiles show a durable work history and endorsements from project owners and teammates. History rows are kept after a member leaves or a project is deleted, and reviews can include up to five skill tags from the reviewee's profile. Reviews are written from the team workspace and create an in-app notification for the teammate. Run `npm run setup:db` once for the new `workHistory` and `reviews` tables, then `npm run history:backfill` to create history for existing projects and memberships. Removed memberships from before history was introduced cannot be recovered.
+
 ## Deadline reminder emails
 
 Open workspace tasks with an assignee get reminder emails 2 days and 1 day before the due date. Completed and unassigned tasks are skipped, and each reminder is sent once per due date. Add `CRON_SECRET` (any long random string) to `.env.local` and production; links in the email use `APP_URL`. `vercel.json` schedules `GET /api/cron/task-reminders` daily at 00:00 UTC, and Vercel sends `Authorization: Bearer $CRON_SECRET` automatically. On another host, call that URL daily with the same header. To run the check manually, use `npm run reminders:due` (or `npm run reminders:due -- --date=YYYY-MM-DD`). Run `npm run setup:db` once for the reminder columns and due-date index.

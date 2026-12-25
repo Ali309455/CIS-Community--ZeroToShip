@@ -7,6 +7,7 @@ import { initials } from "@/lib/format";
 import { canonicalizeUniversity, sameUniversity } from "@/lib/universities";
 import { MOCK_PROJECTS, findMockProject } from "@/mocks";
 import { skillIdsByName } from "./skill.service";
+import { recordProjectEnded, tryRecordWorkStart, trySyncProjectHistory } from "./history.service";
 
 const STATUSES = ["idea", "in_progress", "recruiting", "completed"];
 const SCALES = ["personal", "industry_level"];
@@ -167,6 +168,7 @@ export async function createProject(ownerId: string, ownerName: string, body: Re
     data: { ownerId, ownerName, ...fields },
   });
   for (const need of needs) await createNeed(project.$id, need);
+  await tryRecordWorkStart(project, ownerId, "Owner", project.$createdAt);
   return getProjectById(project.$id);
 }
 
@@ -200,6 +202,7 @@ export async function updateProject(id: string, userId: string, body: Record<str
       await getTables().deleteRow({ databaseId, tableId: tableIds.projectSkillNeeds, rowId: old.$id });
     }
   }
+  await trySyncProjectHistory({ ...row, ...fields });
   return getProjectById(id);
 }
 
@@ -208,6 +211,9 @@ export async function deleteProject(id: string, userId: string) {
   const row = await findRow<ProjectRow>(tableIds.projects, id);
   if (!row) throw new HttpError(404, "Project not found");
   if (row.ownerId !== userId) throw new HttpError(403, "Only the project owner can delete");
+
+  // Keep profile history and reviews; only mark the history rows as ended.
+  await recordProjectEnded(row);
 
   const children = [
     tableIds.applications,

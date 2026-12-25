@@ -1,8 +1,18 @@
 import { getTables, databaseId, tableIds, Query, ID, listAll, listIn, findRow } from "../client";
 import { HttpError, text } from "../http";
 import { canonicalizeUniversity } from "@/lib/universities";
+import { sortWorkHistory, workHistoryStatus } from "@/lib/work-history";
 import { skillIdsByName } from "./skill.service";
-import type { UserRow, UserLinkRow, UserSkillRow, SkillRow, ProjectMemberRow, ProjectRow } from "@/app/types";
+import { listProfileReviews } from "./review.service";
+import type {
+  UserRow,
+  UserLinkRow,
+  UserSkillRow,
+  SkillRow,
+  ProjectMemberRow,
+  ProjectRow,
+  WorkHistoryRow,
+} from "@/app/types";
 import type { UserProfile, UserLink } from "@/lib/models";
 
 const PLATFORMS = ["linkedin", "github", "portfolio", "twitter", "other"];
@@ -67,14 +77,38 @@ export async function getUserProfile(userId: string, includeEmail = false): Prom
   if (!user) throw new HttpError(404, "User not found");
 
   const byUser = [Query.equal("userId", userId)];
-  const [userSkills, userLinks, memberships, owned] = await Promise.all([
+  const [userSkills, userLinks, memberships, owned, historyRows] = await Promise.all([
     listAll<UserSkillRow>(tableIds.userSkills, byUser),
     listAll<UserLinkRow>(tableIds.userLinks, byUser),
     listAll<ProjectMemberRow>(tableIds.projectMembers, byUser),
     listAll<ProjectRow>(tableIds.projects, [Query.equal("ownerId", userId)]),
+    listAll<WorkHistoryRow>(tableIds.workHistory, [Query.equal("userId", userId)]),
   ]);
-  const skills = await listIn<SkillRow>(tableIds.skills, "$id", userSkills.map((s) => s.skillId));
+  const historyProjectIds = [...new Set(historyRows.map((row) => row.projectId))];
+  const [skills, historyProjects, reviews] = await Promise.all([
+    listIn<SkillRow>(tableIds.skills, "$id", userSkills.map((s) => s.skillId)),
+    listIn<ProjectRow>(tableIds.projects, "$id", historyProjectIds),
+    listProfileReviews(userId, historyRows),
+  ]);
   const skillMap = new Map(skills.map((s) => [s.$id, s.name]));
+  const historyProjectMap = new Map(historyProjects.map((project) => [project.$id, project]));
+  const experience = sortWorkHistory(
+    historyRows.map((row) => {
+      const project = historyProjectMap.get(row.projectId);
+      return {
+        id: row.$id,
+        projectId: row.projectId,
+        projectTitle: project?.title ?? row.projectTitle,
+        role: row.role,
+        ownerId: row.ownerId,
+        ownerName: project?.ownerName ?? row.ownerName,
+        startedAt: row.startedAt,
+        endedAt: row.endedAt?.trim() || null,
+        status: workHistoryStatus(row.active, !!project, project?.status ?? null),
+        projectExists: !!project,
+      };
+    }),
+  );
 
   return {
     id: user.$id,
@@ -100,6 +134,8 @@ export async function getUserProfile(userId: string, includeEmail = false): Prom
       icon: l.platform === "other" || l.platform === "portfolio" ? "globe" : l.platform,
     })),
     projectIds: [...new Set([...owned.map((p) => p.$id), ...memberships.map((m) => m.projectId)])],
+    experience,
+    reviews,
   };
 }
 

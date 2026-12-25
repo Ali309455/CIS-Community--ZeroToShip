@@ -47,6 +47,8 @@ export const tableIds = {
   projectMessages: process.env.NEXT_PUBLIC_APPWRITE_TABLE_PROJECT_MESSAGES || "projectMessages",
   projectTasks: process.env.NEXT_PUBLIC_APPWRITE_TABLE_PROJECT_TASKS || "projectTasks",
   projectLinks: process.env.NEXT_PUBLIC_APPWRITE_TABLE_PROJECT_LINKS || "projectLinks",
+  workHistory: process.env.NEXT_PUBLIC_APPWRITE_TABLE_WORK_HISTORY || "workHistory",
+  reviews: process.env.NEXT_PUBLIC_APPWRITE_TABLE_REVIEWS || "reviews",
   directConversations: process.env.NEXT_PUBLIC_APPWRITE_TABLE_DIRECT_CONVERSATIONS || "directConversations",
   directMessages: process.env.NEXT_PUBLIC_APPWRITE_TABLE_DIRECT_MESSAGES || "directMessages",
 } as const;

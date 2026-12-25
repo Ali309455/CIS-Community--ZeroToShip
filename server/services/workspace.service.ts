@@ -5,6 +5,7 @@ import { isMockProjectId } from "@/mocks/ids";
 import { initials } from "@/lib/format";
 import { isValidDateKey } from "@/lib/task-dates";
 import { notify } from "./notification.service";
+import { listProjectReviews } from "./review.service";
 import type {
   ProjectRow,
   ProjectMemberRow,
@@ -129,7 +130,7 @@ async function hydrateMessages(rows: ProjectMessageRow[], access: Access): Promi
 
 export async function getWorkspace(projectId: string, userId: string): Promise<Workspace> {
   const access = await getAccess(projectId, userId);
-  const [taskRows, linkRows] = await Promise.all([
+  const [taskRows, linkRows, reviews] = await Promise.all([
     listAll<ProjectTaskRow>(tableIds.projectTasks, [
       Query.equal("projectId", projectId),
       Query.orderAsc("$createdAt"),
@@ -138,6 +139,7 @@ export async function getWorkspace(projectId: string, userId: string): Promise<W
       Query.equal("projectId", projectId),
       Query.orderAsc("$createdAt"),
     ]),
+    listProjectReviews(access.project),
   ]);
 
   const ids = new Set<string>([access.project.ownerId, ...access.members.map((m) => m.userId)]);
@@ -173,6 +175,7 @@ export async function getWorkspace(projectId: string, userId: string): Promise<W
     members,
     tasks: taskRows.map((task) => toTask(task, users)),
     links: linkRows.map((link) => toLink(link, users)),
+    reviews,
   };
 }
 

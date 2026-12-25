@@ -524,6 +524,79 @@ function buildSchema(): TableSchema[] {
       ],
     },
     {
+      tableId: t("WORK_HISTORY", "workHistory"),
+      name: "workHistory",
+      columns: [
+        { type: "varchar", key: "userId", size: 36, required: true },
+        { type: "varchar", key: "projectId", size: 36, required: true },
+        { type: "varchar", key: "projectTitle", size: 128, required: true },
+        { type: "varchar", key: "role", size: 64, required: true },
+        { type: "varchar", key: "ownerId", size: 36, required: true },
+        { type: "varchar", key: "ownerName", size: 128, required: true },
+        // ISO timestamps, sortable as text.
+        { type: "varchar", key: "startedAt", size: 40, required: true },
+        { type: "varchar", key: "endedAt", size: 40, required: false },
+        { type: "boolean", key: "active", required: true },
+      ],
+      indexes: [
+        {
+          key: "idx_project_user",
+          type: TablesDBIndexType.Unique,
+          columns: ["projectId", "userId"],
+        },
+        {
+          key: "idx_userId",
+          type: TablesDBIndexType.Key,
+          columns: ["userId"],
+        },
+        {
+          key: "idx_userId_active",
+          type: TablesDBIndexType.Key,
+          columns: ["userId", "active"],
+        },
+        {
+          key: "idx_projectId",
+          type: TablesDBIndexType.Key,
+          columns: ["projectId"],
+        },
+      ],
+    },
+    {
+      tableId: t("REVIEWS", "reviews"),
+      name: "reviews",
+      columns: [
+        { type: "varchar", key: "projectId", size: 36, required: true },
+        { type: "varchar", key: "reviewerId", size: 36, required: true },
+        { type: "varchar", key: "revieweeId", size: 36, required: true },
+        { type: "varchar", key: "reviewerRole", size: 64, required: true },
+        { type: "text", key: "body", required: true },
+        // JSON array of skill names, e.g. ["React","Figma"].
+        { type: "text", key: "skills", required: true },
+      ],
+      indexes: [
+        {
+          key: "idx_project_reviewer_reviewee",
+          type: TablesDBIndexType.Unique,
+          columns: ["projectId", "reviewerId", "revieweeId"],
+        },
+        {
+          key: "idx_revieweeId",
+          type: TablesDBIndexType.Key,
+          columns: ["revieweeId"],
+        },
+        {
+          key: "idx_projectId",
+          type: TablesDBIndexType.Key,
+          columns: ["projectId"],
+        },
+        {
+          key: "idx_reviewerId",
+          type: TablesDBIndexType.Key,
+          columns: ["reviewerId"],
+        },
+      ],
+    },
+    {
       tableId: t("DIRECT_CONVERSATIONS", "directConversations"),
       name: "directConversations",
       columns: [
@@ -626,6 +699,7 @@ function buildSchema(): TableSchema[] {
             "member_removed",
             "task_assigned",
             "direct_message",
+            "review_received",
           ],
           required: true,
         },

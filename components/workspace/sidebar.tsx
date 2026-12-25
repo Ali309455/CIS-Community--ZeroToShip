@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
+  Award,
   ClipboardList,
   ExternalLink,
   Link2,
@@ -16,8 +17,9 @@ import {
 } from "lucide-react";
 import { ConfirmButton } from "@/components/shared/confirm";
 import { SpinnerIcon, UserAvatar } from "@/components/shared/ui";
+import { ReviewDialog } from "@/components/workspace/review-dialog";
 import { useAddLink, useDeleteLink, useSaveWorkspaceNote } from "@/hooks/use-workspace";
-import type { TeamMember, WorkspaceLink } from "@/lib/models";
+import type { Review, TeamMember, WorkspaceLink } from "@/lib/models";
 
 function PanelHeader({
   icon,
@@ -239,38 +241,70 @@ export function WorkspaceLinks({
 }
 
 export function WorkspaceTeam({
+  projectId,
+  projectTitle,
   members,
+  reviews,
   currentUserId,
 }: {
+  projectId: string;
+  projectTitle: string;
   members: TeamMember[];
+  reviews?: Review[];
   currentUserId: string;
 }) {
+  const reviewList = reviews ?? [];
+  const [reviewTarget, setReviewTarget] = useState<{ member: TeamMember; existing?: Review } | null>(null);
+
   return (
     <section className="border bg-surface min-w-0" aria-label="Team">
       <PanelHeader icon={<Users size={18} style={{ color: "var(--signal-text)" }} />} title="Team" />
       <ul className="divide-y">
-        {members.map((member) => (
-          <li key={member.userId} className="flex items-center gap-3 px-5 py-3">
-            <UserAvatar name={member.name} src={member.avatar} className="w-9 h-9 text-xs" />
-            <div className="min-w-0 flex-1">
-              <Link href={`/u/${member.userId}`} className="block truncate text-sm font-bold hover:underline">
-                {member.name}
-              </Link>
-              <p className="text-xs text-muted-text truncate">{member.role}</p>
-            </div>
-            {member.userId !== currentUserId && (
-              <Link
-                href={`/messages/${member.userId}`}
-                aria-label={`Message ${member.name}`}
-                className="inline-flex items-center gap-1 shrink-0 text-xs font-bold hover:underline"
-                style={{ color: "var(--signal-text)" }}
-              >
-                <MessageSquare size={13} /> Message
-              </Link>
-            )}
-          </li>
-        ))}
+        {members.map((member) => {
+          const existing = reviewList.find(
+            (review) => review.reviewerId === currentUserId && review.revieweeId === member.userId,
+          );
+          return (
+            <li key={member.userId} className="flex items-center gap-3 px-5 py-3">
+              <UserAvatar name={member.name} src={member.avatar} className="w-9 h-9 text-xs" />
+              <div className="min-w-0 flex-1">
+                <Link href={`/u/${member.userId}`} className="block truncate text-sm font-bold hover:underline">
+                  {member.name}
+                </Link>
+                <p className="text-xs text-muted-text truncate">{member.role}</p>
+              </div>
+              {member.userId !== currentUserId && (
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setReviewTarget({ member, existing })}
+                    aria-label={`${existing ? "Edit review for" : "Review"} ${member.name}`}
+                    className="inline-flex items-center gap-1 text-xs font-bold hover:underline"
+                    style={{ color: "var(--signal-text)" }}
+                  >
+                    <Award size={13} /> {existing ? "Edit review" : "Review"}
+                  </button>
+                  <Link
+                    href={`/messages/${member.userId}`}
+                    aria-label={`Message ${member.name}`}
+                    className="inline-flex items-center gap-1 text-xs font-bold hover:underline text-muted-text"
+                  >
+                    <MessageSquare size={13} /> Message
+                  </Link>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      <ReviewDialog
+        key={reviewTarget ? `${reviewTarget.member.userId}:${reviewTarget.existing?.id ?? "new"}` : "closed"}
+        projectId={projectId}
+        projectTitle={projectTitle}
+        reviewee={reviewTarget?.member ?? null}
+        existing={reviewTarget?.existing}
+        onClose={() => setReviewTarget(null)}
+      />
     </section>
   );
 }

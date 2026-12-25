@@ -86,6 +86,37 @@ export interface UserLink {
   icon: string;
 }
 
+export type WorkHistoryStatus = "current" | "completed" | "past";
+
+export interface WorkExperience {
+  id: string;
+  projectId: string;
+  projectTitle: string;
+  role: string;
+  ownerId: string;
+  ownerName: string;
+  startedAt: string;
+  endedAt: string | null;
+  status: WorkHistoryStatus;
+  projectExists: boolean;
+}
+
+export interface Review {
+  id: string;
+  projectId: string;
+  projectTitle: string;
+  reviewerId: string;
+  reviewerName: string;
+  reviewerRole: string;
+  reviewerAvatar?: string;
+  revieweeId: string;
+  revieweeName: string;
+  body: string;
+  skills: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface UserProfile {
   id: string;
   username: string;
@@ -99,6 +130,8 @@ export interface UserProfile {
   skills: SkillDisplay[];
   links: UserLink[];
   projectIds: string[];
+  experience: WorkExperience[];
+  reviews: Review[];
 }
 
 export interface Application {
@@ -134,7 +167,8 @@ export type NotificationType =
   | "member_added"
   | "member_removed"
   | "task_assigned"
-  | "direct_message";
+  | "direct_message"
+  | "review_received";
 
 export interface Notification {
   id: string;
@@ -205,6 +239,7 @@ export interface Workspace {
   members: TeamMember[];
   tasks: WorkspaceTask[];
   links: WorkspaceLink[];
+  reviews: Review[];
 }
 
 export const STATUS_META: Record<

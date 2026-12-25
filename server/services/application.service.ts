@@ -2,6 +2,7 @@ import { getTables, databaseId, tableIds, Query, ID, listAll, listIn, findRow } 
 import { HttpError, text } from "../http";
 import { isMockProjectId } from "@/mocks/ids";
 import { notify } from "./notification.service";
+import { tryRecordWorkStart } from "./history.service";
 import type {
   ApplicationRow,
   ProjectRow,
@@ -127,12 +128,14 @@ export async function decideApplication(applicationId: string, userId: string, s
       Query.equal("userId", app.applicantId),
     ]);
     if (!members.length) {
-      await getTables().createRow({
+      const role = need?.roleTitle ?? "Member";
+      const member = await getTables().createRow<ProjectMemberRow>({
         databaseId,
         tableId: tableIds.projectMembers,
         rowId: ID.unique(),
-        data: { projectId: app.projectId, userId: app.applicantId, role: need?.roleTitle ?? "Member" },
+        data: { projectId: app.projectId, userId: app.applicantId, role },
       });
+      await tryRecordWorkStart(project, app.applicantId, role, member.$createdAt);
       if (need) {
         await getTables().updateRow({
           databaseId,

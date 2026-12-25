@@ -165,6 +165,33 @@ export interface ProjectLinkRow extends Models.Row {
 }
 
 // ---------------------------------------------------------------------
+// workHistory  (durable project history, kept after leaving/deletion)
+// ---------------------------------------------------------------------
+export interface WorkHistoryRow extends Models.Row {
+  userId: string; // FK -> users.$id
+  projectId: string; // original projects.$id; kept after the project is deleted
+  projectTitle: string; // snapshot of the title
+  role: string; // "Owner" or the member role
+  ownerId: string; // FK -> users.$id
+  ownerName: string; // snapshot of the owner's name
+  startedAt: string; // ISO timestamp
+  endedAt?: string | null; // ISO timestamp, empty while active
+  active: boolean;
+}
+
+// ---------------------------------------------------------------------
+// reviews  (teammate/owner endorsements, kept forever)
+// ---------------------------------------------------------------------
+export interface ReviewRow extends Models.Row {
+  projectId: string; // FK -> projects.$id
+  reviewerId: string; // FK -> users.$id
+  revieweeId: string; // FK -> users.$id
+  reviewerRole: string; // role when the review was written
+  body: string;
+  skills: string; // JSON array of skill names
+}
+
+// ---------------------------------------------------------------------
 // directConversations  (1:1 DM thread between two teammates)
 // ---------------------------------------------------------------------
 export interface DirectConversationRow extends Models.Row {
@@ -196,7 +223,8 @@ export type NotificationType =
   | "member_added"
   | "member_removed"
   | "task_assigned"
-  | "direct_message";
+  | "direct_message"
+  | "review_received";
 
 export interface NotificationRow extends Models.Row {
   userId: string; // FK -> users.$id (recipient)
