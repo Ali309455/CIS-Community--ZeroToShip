@@ -18,7 +18,17 @@ const nextConfig: NextConfig = {
       "/auth/:path*",
       "/projects/:projectId/edit",
     ];
+    // Applied to every page and API response.
+    const securityHeaders = [
+      // No other site may show PeerBuild inside a frame (clickjacking).
+      { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ];
     return [
+      { source: "/:path*", headers: securityHeaders },
       {
         // Logos and the loader never change under the same name, so browsers can keep them for a month.
         source: "/brand/:file*",
