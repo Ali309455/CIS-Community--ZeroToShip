@@ -4,6 +4,7 @@
 //   - server/services/application.service.ts (applyToProject guard)
 //   - app/api/skills/route.ts (merged skill list)
 //   - app/projects/[projectId]/page.tsx (sample project notice)
+//   - hooks/use-projects.ts, components/projects/sample-toggle.tsx, hooks/use-hide-samples.ts (hide button)
 import type { Project } from "@/lib/models";
 import { MOCK_PROJECTS } from "./projects";
 
