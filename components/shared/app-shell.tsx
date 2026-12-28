@@ -13,6 +13,7 @@ import { VerifyBanner } from "@/components/shared/verify-banner";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { MessagesBell } from "@/components/messages/messages-bell";
 import { Skeleton, UserAvatar } from "@/components/shared/ui";
+import { SampleToggle } from "@/components/projects/sample-toggle";
 import { AssistantMount } from "@/components/assistant/assistant-mount";
 
 function UserMenu({ id, name, avatar, onSignOut }: { id: string; name: string; avatar: string; onSignOut: () => void }) {
@@ -182,6 +183,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Shine />
       {!isAuth && <Nav />}
       {!isAuth && <VerifyBanner />}
+      <SampleToggle />
       {PROTECTED.some((r) => r.test(pathname)) ? <RequireAuth>{children}</RequireAuth> : children}
       {!isAuth && <Footer />}
       {!isAuth && <AssistantMount />}

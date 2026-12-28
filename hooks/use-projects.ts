@@ -3,6 +3,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { apiClient } from "@/lib/api-client";
+import { useHideSamples } from "@/hooks/use-hide-samples";
+import { isMockProjectId } from "@/mocks/ids";
 import type { Project } from "@/lib/models";
 import type { ProjectFormValues } from "@/components/projects/project-form";
 
@@ -23,10 +25,14 @@ function updateProjectApi(id: string, data: ProjectFormValues): Promise<Project>
   return apiClient<Project>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify(data) });
 }
 
+const withoutSamples = (projects: Project[]) => projects.filter((p) => !isMockProjectId(p.id));
+
 export function useProjects(filters?: Record<string, string>) {
+  const hideSamples = useHideSamples();
   return useQuery({
     queryKey: queryKeys.projects.list(filters),
     queryFn: () => fetchProjects(filters),
+    select: hideSamples ? withoutSamples : undefined,
   });
 }
 
